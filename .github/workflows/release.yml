@@ -1,0 +1,97 @@
+# Release: a pushed vX.Y.Z tag on main (an alpha: on any branch) builds the zip with package.ps1, checks it and uploads it to CurseForge,
+# listed as CF_RELEASE_TYPE (a repository variable; beta while betas ship). Push a tag by name, only after its
+# [beta] rows in TESTING.md pass.
+# Run it by hand (Actions > Release > Run workflow, or gh workflow run release.yml) for a dry run: a test build,
+# checked, and the CurseForge token, project and game version checked; nothing is uploaded.
+# Only one uploader: CurseForge's own GitHub packaging webhook must not be connected to this repo.
+name: Release
+# A branch push that changes the release files is a dry run too (a manual run needs the workflow on main first).
+on:
+  push:
+    tags: ["v[0-9]*"]
+    branches: ["**"]
+    paths: [".github/workflows/release.yml", "tools/cf-upload.js", "tools/verify-zip.ps1", "tools/changelog-entry.js", "tools/cf-promote.js", "tools/release-summary.sh", ".github/workflows/promote.yml", "package.ps1"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Dry run: the CHANGELOG entry to build (empty = the newest release entry). Nothing is uploaded."
+        required: false
+        default: ""
+permissions:
+  contents: write # the GitHub release that keeps the CurseForge file id
+concurrency: release
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      INPUT_VERSION: ${{ inputs.version }}
+      CF_RELEASE_TYPE: ${{ vars.CF_RELEASE_TYPE }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Version
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            # A beta or release is tagged on main; an alpha (CF_RELEASE_TYPE alpha) may come from an unmerged branch.
+            if [ "$CF_RELEASE_TYPE" != alpha ]; then
+              git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::$GITHUB_REF_NAME is not on main"; exit 1; }
+            fi
+            v="${GITHUB_REF_NAME#v}"
+            echo "$v" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "::error::$GITHUB_REF_NAME isn't a plain vX.Y.Z tag"; exit 1; }
+            echo "DRY=" >> "$GITHUB_ENV"
+          else
+            v="$INPUT_VERSION"; [ -n "$v" ] || v=$(grep -m1 -oP '^## \[\K[0-9][^\]]*' CHANGELOG.md || echo 0.0.0)
+            echo "DRY=--dry-run" >> "$GITHUB_ENV"
+          fi
+          echo "VERSION=$v" >> "$GITHUB_ENV"
+      - name: Checks
+        run: |
+          sudo apt-get install -y -qq lua5.1 > /dev/null
+          find Opportunist -name '*.lua' -print0 | xargs -0 -n1 luac5.1 -p
+          npm --prefix tools install --no-audit --no-fund
+          node tools/run.js
+      - name: Build the zip
+        shell: pwsh
+        run: if ($env:GITHUB_REF_TYPE -eq 'tag') { ./package.ps1 } else { ./package.ps1 -Version $env:VERSION }
+      - name: Check the zip
+        shell: pwsh
+        run: ./tools/verify-zip.ps1 "dist/Opportunist-$env:VERSION.zip"
+      - name: Changelog
+        run: node tools/changelog-entry.js "$VERSION" > "dist/Opportunist-$VERSION-changelog.md"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Opportunist-${{ env.VERSION }}
+          path: dist/Opportunist-*
+      - name: Upload to CurseForge
+        id: upload
+        env:
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+          CF_PROJECT_ID: ${{ vars.CF_PROJECT_ID }}
+          CF_GAME_VERSION: ${{ vars.CF_GAME_VERSION }}
+          CF_GAME_VERSION_ID: ${{ vars.CF_GAME_VERSION_ID }}
+          CF_RELEASE_TYPE: ${{ vars.CF_RELEASE_TYPE }}
+        run: >-
+          node tools/cf-upload.js "dist/Opportunist-$VERSION.zip" --version "$VERSION"
+          --changelog "dist/Opportunist-$VERSION-changelog.md" $DRY
+      - name: GitHub release with the CurseForge file id
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FILE_ID: ${{ steps.upload.outputs.file_id }}
+          CF_RELEASE_TYPE: ${{ vars.CF_RELEASE_TYPE }}
+        run: |
+          notes="dist/Opportunist-$VERSION-changelog.md"
+          { cat "$notes"; echo; echo "CurseForge file: $FILE_ID"; } > dist/github-release.md
+          pre=--prerelease; [ "${CF_RELEASE_TYPE:-release}" = release ] && pre=
+          gh release create "$GITHUB_REF_NAME" "dist/Opportunist-$VERSION.zip" --title "Opportunist $VERSION" --notes-file dist/github-release.md $pre
+          echo "CurseForge file: $FILE_ID (kept in the $GITHUB_REF_NAME GitHub release for promote.yml)" >> "$GITHUB_STEP_SUMMARY"
+      - name: What's left for you
+        if: github.ref_type == 'tag'
+        env:
+          TAG: ${{ github.ref_name }}
+          CF_RELEASE_TYPE: ${{ vars.CF_RELEASE_TYPE }}
+        run: bash tools/release-summary.sh

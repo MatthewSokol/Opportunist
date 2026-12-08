@@ -1,0 +1,53 @@
+# Promote: turn a version's CurseForge Beta into a Release. The same file and version, no rebuild: it reads the
+# CurseForge file id from that tag's GitHub release (the Release workflow writes "CurseForge file: <id>" there),
+# switches the file to Release on CurseForge, then marks the GitHub release as a full release.
+# Only on the user's go-ahead. Run it from Actions > Promote > Run workflow, or:
+#   gh workflow run promote.yml -f version=0.1.1 -f dry_run=true
+# The dry run (the default) only finds the file id and checks the CurseForge token.
+name: Promote
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to promote (0.1.1 or v0.1.1)"
+        required: true
+      dry_run:
+        description: "Dry run: find the file id and check the token, change nothing"
+        type: boolean
+        default: true
+permissions:
+  contents: write
+concurrency: release
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    env:
+      INPUT_VERSION: ${{ inputs.version }}
+      DRY: ${{ inputs.dry_run }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Find the CurseForge file id
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v${INPUT_VERSION#v}"
+          id=$(gh release view "$tag" --json body -q .body | grep -oP 'CurseForge file: \K[0-9]+' | head -1)
+          [ -n "$id" ] || { echo "::error::The $tag GitHub release has no 'CurseForge file: <id>' line"; exit 1; }
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+          echo "FILE_ID=$id" >> "$GITHUB_ENV"
+          echo "$tag is CurseForge file $id" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Switch the CurseForge file to Release
+        env:
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+          CF_PROJECT_ID: ${{ vars.CF_PROJECT_ID }}
+        run: node tools/cf-promote.js --file-id "$FILE_ID" --version "${TAG#v}" $([ "$DRY" = true ] && echo --dry-run)
+      - name: Mark the GitHub release as a full release
+        if: ${{ !inputs.dry_run }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release edit "$TAG" --prerelease=false --latest
+          echo "Promoted $TAG (CurseForge file $FILE_ID) to Release." | tee -a "$GITHUB_STEP_SUMMARY"
