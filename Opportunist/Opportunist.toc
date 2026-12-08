@@ -4,10 +4,12 @@
 ## Author: MatthewSokol
 ## Version: @project-version@
 ## X-License: MIT
+## X-Website: https://www.curseforge.com/projects/1860189
+## X-Curse-Project-ID: 1860189
 ## SavedVariables: OpportunistDB
 ## SavedVariablesPerCharacter: OpportunistCharDB
 ## Category: Professions
-## IconTexture: Interface\Icons\INV_Misc_Coin_17
+## IconTexture: Interface\AddOns\Opportunist\Icon
 
 Core\Catalog.lua
 Core\Parse.lua
