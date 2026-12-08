@@ -42,7 +42,7 @@ for _, e in ipairs({ "ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "A
   "CHAT_MSG_CHANNEL", "CHAT_MSG_SAY", "CHAT_MSG_YELL", "CHAT_MSG_WHISPER", "CHAT_MSG_WHISPER_INFORM", "CHAT_MSG_GUILD",
   "TRADE_SKILL_SHOW", "TRADE_SKILL_LIST_UPDATE", "TRADE_SHOW", "TRADE_CLOSED", "GROUP_ROSTER_UPDATE",
   "PLAYER_STARTED_MOVING", "PLAYER_TARGET_CHANGED", "UNIT_SPELLCAST_SENT", "UNIT_SPELLCAST_SUCCEEDED",
-  "CHAT_MSG_ADDON", "GET_ITEM_INFO_RECEIVED", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "ZONE_CHANGED_NEW_AREA", "BAG_UPDATE_DELAYED" }) do KNOWN_EVENTS[e] = true end
+  "CHAT_MSG_ADDON", "GET_ITEM_INFO_RECEIVED", "TRADE_SKILL_CLOSE", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "ZONE_CHANGED_NEW_AREA", "BAG_UPDATE_DELAYED" }) do KNOWN_EVENTS[e] = true end
 
 function CreateFrame(kind, name, parent, template)
   local f = stub(name or kind)
@@ -122,6 +122,7 @@ IsSpellKnown = function(id) return STUB.spells[id] or false end
 IsPlayerSpell = function(id) return STUB.spells[id] or false end
 GetSpellCooldown = function(id) local cd = STUB.cooldowns and STUB.cooldowns[id]; if cd then return cd[1], cd[2], 1 end return 0, 0, 1 end
 GetItemCount = function(id) return STUB.items[id] or 0 end
+GetMoney = function() return STUB.money or 0 end
 C_Item = { GetItemCount = GetItemCount, GetItemInfo = function() return nil end }
 GetItemInfo = function() return nil end
 SendChatMessage = function(msg, kind, lang, target) STUB.sent[#STUB.sent + 1] = { msg = msg, kind = kind, to = target } end
@@ -149,7 +150,13 @@ Settings = { RegisterCanvasLayoutCategory = function(frame, name) return { GetID
 C_TradeSkillUI = {
   GetAllRecipeIDs = function() return STUB.recipeIDs or {} end,
   GetRecipeInfo = function(id) local r = STUB.recipes and STUB.recipes[id]; return r and { name = r.name, learned = true, recipeID = id } end,
-  GetRecipeSchematic = function(id) local r = STUB.recipes and STUB.recipes[id]; return r and { name = r.name, outputItemID = r.output, reagentSlotSchematics = {} } end,
+  GetRecipeSchematic = function(id)
+    local r = STUB.recipes and STUB.recipes[id]
+    if not r then return nil end
+    local slots = {}
+    for _, m in ipairs(r.mats or {}) do slots[#slots + 1] = { reagentType = 1, quantityRequired = m[2], reagents = { { itemID = m[1] } } } end
+    return { name = r.name, outputItemID = r.output, quantityMin = 1, reagentSlotSchematics = slots }
+  end,
   GetRecipeCooldown = function(id) return STUB.recipeCD and STUB.recipeCD[id] or nil end,
   IsTradeSkillLinked = function() return false end,
 }

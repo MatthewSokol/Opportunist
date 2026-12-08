@@ -82,6 +82,8 @@ local function CooldownLeft(recipeID)
   return left > 0 and left or 0
 end
 
+ns.CooldownLeft = CooldownLeft
+
 local function Hours(s) return s >= 3600 and ("%dh"):format(math.ceil(s / 3600)) or ("%dm"):format(math.ceil(s / 60)) end
 
 -- Can you do this match right now? true, or false and why.

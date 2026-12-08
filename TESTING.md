@@ -52,6 +52,9 @@ tag: **[beta]** rows must pass before a CurseForge Beta, **[release]** rows befo
 - 2.3.2.7 [beta] Tick "Only what this character can do": only your cooldowns, recipes, class spells and professions stay; it's still ticked after `/reload`; on another character the list changes to theirs.
 - 2.3.2.8 [beta] The market list is grouped under profession headers (then Mage or Rogue); a general ask reads "Blacksmithing (general)" with "N asks" instead of a price, and its detail calls the tip a rough guide.
 - 2.3.2.9 [beta] The market window's period and mats are radio buttons; the one in use is filled in. `/opp test WTB arcanite xmute 5g` then `/opp market`: it lands under Mats from: Buyer.
+- 2.3.3.1 [beta] With Auctionator (or TSM) and AH data: open your profession window once, then `/opp cd` lists each cooldown with ready or hours left, and its AH profit against the trade tip (or why not: no prices, can't pay). *journal: recipes-read*
+- 2.3.3.2 [release] In a city with a cooldown ready, the money for its mats and an AH profit that beats the trade tip by your threshold: a screen notice says what to buy, what to post and at what price; it doesn't repeat for 4 hours. *journal: cd-profit*
+- 2.3.3.3 [backlog] Settings > Cooldowns for the AH: unticking stops the notice; a higher threshold (like 100g) stops it too.
 - 2.3.2.5 [release] After an evening in Trade: no plain item sales ("WTS [some gear] 50g") show in the market window; crafting asks do.
 - 2.3.2.3 [backlog] A card for "LF arcanite bar 50g, no mats" says "offers 50g with your mats" and compares it with the seller's-mats market, not the tip.
 - 2.3.3 [beta] `/opp share` says "send to Friends and guild, accept from Friends and guild"; the settings page has a Market sharing section with both dropdowns, and a change there shows in `/opp share`.

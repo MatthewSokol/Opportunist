@@ -1,5 +1,5 @@
 -- Drives the addon in tools/run.js's stubbed WoW (tools/wowstub.lua). One run per scenario below.
--- scenarios: basic market conditions react deals settings share
+-- scenarios: basic market conditions react deals settings share cdprofit
 FIRE("ADDON_LOADED", "Opportunist")
 FIRE("PLAYER_LOGIN")
 FIRE("PLAYER_ENTERING_WORLD")
@@ -333,4 +333,49 @@ if SCENARIO == "share" then
   local sentObs = 0
   for _, m in ipairs(STUB.addon) do if m.msg:sub(1, 2) == "1O" then sentObs = sentObs + 1 end end
   EXPECT("send off sends no observations", sentObs == 0, sentObs)
+end
+
+if SCENARIO == "cdprofit" then
+  local G = 10000
+  STUB.class = "WARRIOR"
+  STUB.recipeIDs = { 17187 }
+  STUB.recipes = { [17187] = { name = "Transmute: Arcanite", output = 12360, mats = { { 12363, 1 }, { 12359, 1 } } } }
+  FIRE("TRADE_SKILL_SHOW"); TICK(1)
+  local r = OpportunistCharDB.recipes[17187]
+  EXPECT("cooldown mats read from the recipe", r and r.mats and #r.mats == 2 and r.makes == 1)
+  SLASH("cd")
+  local said = false
+  for _, l in ipairs(LOG) do if l:find("install Auctionator or TSM", 1, true) then said = true end end
+  EXPECT("/opp cd says where prices come from", said)
+  -- Auctionator prices: bar 60g, crystal 30g, thorium 2g; a trade tip of 10g
+  local prices = { [12360] = 60 * G, [12363] = 30 * G, [12359] = 2 * G }
+  Auctionator = { API = { v1 = { GetAuctionPriceByItemID = function(_, id) return prices[id] end } } }
+  for i = 1, 3 do OpportunistDB.market["cd:arcanite"] = OpportunistDB.market["cd:arcanite"] or {}
+    NS.Market.Observe(OpportunistDB.market, "cd:arcanite", "tip", "ask", 10 * G, i, time()) end
+  local function told() local n = 0; for _, l in ipairs(LOG) do if l:find("^chat:") and l:find("Transmute: Arcanite is ready", 1, true) then n = n + 1 end end; return n end
+  STUB.money = 5 * G
+  NS.CheckCooldownProfit()
+  EXPECT("no alert without the money for the mats", told() == 0, told())
+  STUB.money = 100 * G
+  STUB.zone = "Durotar"
+  NS.CheckCooldownProfit()
+  EXPECT("no alert outside a city", told() == 0, told())
+  STUB.zone = "Orgrimmar"
+  NS.CheckCooldownProfit()
+  EXPECT("alert: ready, in a city, 15g better than a tip, affordable", told() == 1, told())
+  local line
+  for _, l in ipairs(LOG) do if l:find("is ready", 1, true) then line = l end end
+  EXPECT("says what to buy, what to post, and the margin", line and line:find("buy 1 item 12363 and 1 item 12359 (32g)", 1, true)
+    and line:find("post item 12360 at 60g", 1, true) and line:find("25g profit", 1, true) and line:find("15g more than a trade tip", 1, true), line)
+  NS.CheckCooldownProfit()
+  EXPECT("not again until the snooze is over", told() == 1, told())
+  OpportunistDB.cdProfit.threshold = 20 * G
+  OpportunistCharDB.cdTold = {}
+  NS.CheckCooldownProfit()
+  EXPECT("not when it beats a tip by less than the threshold", told() == 1, told())
+  OpportunistDB.cdProfit.threshold = 5 * G
+  OpportunistCharDB.cdReady[17187] = time() + 3600
+  NS.CheckCooldownProfit()
+  EXPECT("not while on cooldown", told() == 1, told())
+  SLASH("cd")
 end

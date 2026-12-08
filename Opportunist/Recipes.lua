@@ -4,7 +4,7 @@ local _, ns = ...
 local TS = C_TradeSkillUI
 local Catalog = ns.Catalog
 
-ns.CHAR_DEFAULTS.recipes = {}  -- [recipeID] = { name, output, prof, cd }
+ns.CHAR_DEFAULTS.recipes = {}  -- [recipeID] = { name, output, prof, cd, and for a cooldown: mats = { { id, n } }, makes }
 ns.CHAR_DEFAULTS.profs = {}    -- [profession key] = true
 ns.CHAR_DEFAULTS.cdReady = {}  -- [recipeID] = time() when its cooldown ends, as last seen in the window
 
@@ -44,6 +44,15 @@ local function Scan()
       local s = TS.GetRecipeSchematic and select(2, pcall(TS.GetRecipeSchematic, id, false))
       local cd = Catalog.CooldownForRecipe(info.name)
       cdb.recipes[id] = { name = info.name, output = type(s) == "table" and s.outputItemID or nil, prof = prof, cd = cd and cd.key }
+      if cd and type(s) == "table" then -- what a cooldown takes and makes, for the AH check (CdProfit.lua)
+        local mats = {}
+        for _, slot in ipairs(s.reagentSlotSchematics or {}) do
+          local basic = not (Enum and Enum.CraftingReagentType) or slot.reagentType == nil or slot.reagentType == Enum.CraftingReagentType.Basic
+          local item = slot.reagents and slot.reagents[1] and slot.reagents[1].itemID
+          if basic and item and (slot.quantityRequired or 0) > 0 then mats[#mats + 1] = { id = item, n = slot.quantityRequired } end
+        end
+        cdb.recipes[id].mats, cdb.recipes[id].makes = mats, s.quantityMin or 1
+      end
       seen[id] = true
       count = count + 1
       if TS.GetRecipeCooldown then

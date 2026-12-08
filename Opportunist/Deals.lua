@@ -13,12 +13,13 @@ local NO = { "no", "nah", "nope", "nvm", "not", "dont", "don't", "got one", "fou
 local deals = {} -- [first name] = { opp, at, agreed }
 
 local function Notice(text)
-  ns.Print(text)
+  ns.Print("%s", text)
   local raid, info, add = rawget(_G, "RaidWarningFrame"), rawget(_G, "ChatTypeInfo"), rawget(_G, "RaidNotice_AddMessage")
   if raid and add and info and info.RAID_WARNING then
     add(raid, "Opportunist: " .. text, info.RAID_WARNING)
   end
 end
+ns.Notice = Notice
 
 -- Stacks of the best conjured water in your bags.
 function ns.WaterStacks()

@@ -55,6 +55,7 @@ For WoW Forever.
 | `/opp share [send to] [accept from]` | Market sharing: off, friends, guild, friendsguild or everyone |
 | `/opp tip [thing] [amount, suggest or clear]` | Minimum tips |
 | `/opp recipes` | What this character can do |
+| `/opp cd` | Your cooldowns: ready or not, and whether crafting for the AH beats a trade tip |
 | `/opp test [message]`, `/opp why` | Try a message; see why a request was skipped |
 | `/opp on`, `/opp off` | Start or stop watching |
 | `/opp log off, basic or verbose` | Chat logging (off by default) |

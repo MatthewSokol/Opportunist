@@ -194,6 +194,14 @@ local function Build()
   Check("Use Waterboy Reimagined for water", "When it's installed: a customer's yes adds their stacks to its goal.",
     function() return db.waterboy end, function(v) db.waterboy = v end)
 
+  Header("Cooldowns for the AH (prices from Auctionator or TSM)")
+  Check("Tell me when a ready cooldown pays more on the AH", "In a city, with the cooldown ready and the money for the mats: buy, craft, post. /opp cd lists them.",
+    function() return db.cdProfit.enabled end, function(v) db.cdProfit.enabled = v end)
+  Edit("Only when it beats a trade tip by", 90, "AH profit (after the 5% cut) minus what a customer tips for it in Trade. Like 5g.",
+    function() return db.cdProfit.threshold end, function(v) db.cdProfit.threshold = v end, MoneyParse, ns.Money)
+  Edit("Remind me again after (hours)", 50, "If you leave it, the reminder comes back after this long.",
+    function() return db.cdProfit.snoozeHours end, function(v) db.cdProfit.snoozeHours = v end, NumberParse, tostring)
+
   Header("Market sharing (other Opportunist players)")
   Dropdown("Send what I see to", function() return ns.SHARE_CHOICES end, function() return db.share.send end,
     function(v) db.share.send = v; ns.ShareSettingsChanged() end)
