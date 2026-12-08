@@ -11,6 +11,7 @@ ns.DEFAULTS.templates = {
   ports = "Hi! I can port you to {dest} right now, I'm in {zone}. Want an invite?",
   lockpick = "Hi! I can open that box for you right now, I'm in {zone}. Want to trade it to me?",
 }
+ns.DEFAULT_TEMPLATES = ns.DEFAULTS.templates
 ns.TEMPLATE_NAMES = { "offer", "counter", "water", "ports", "lockpick" }
 
 local contacted = {}  -- [first name] = GetTime() of our last whisper to them (this session)

@@ -1,5 +1,5 @@
 -- Drives the addon in tools/run.js's stubbed WoW (tools/wowstub.lua). One run per scenario below.
--- scenarios: basic market conditions react deals
+-- scenarios: basic market conditions react deals settings
 FIRE("ADDON_LOADED", "Opportunist")
 FIRE("PLAYER_LOGIN")
 FIRE("PLAYER_ENTERING_WORLD")
@@ -170,4 +170,33 @@ if SCENARIO == "deals" then
   EXPECT("a stranger's yes does nothing", (function() FIRE("CHAT_MSG_WHISPER", "yes", "Zed"); return #orders == 1 end)())
   EXPECT("yes and no", NS.IsYes("ok ty") and NS.IsYes("Sure!") and not NS.IsYes("no thanks im good") and not NS.IsYes("nvm found one"))
   WaterboyReimaginedAPI = nil
+end
+
+if SCENARIO == "settings" then
+  SLASH("")
+  EXPECT("/opp opens the settings", STUB.settingsOpened == true)
+  local show = rawget(OpportunistSettings, "__s_OnShow")
+  local ok, err = pcall(show, OpportunistSettings)
+  EXPECT("settings page builds", ok, err)
+  pcall(show, OpportunistSettings)
+  STUB.menu = {}
+  local dd = OpportunistDropdown1
+  rawget(dd, "__init")()
+  local verbose = false
+  for _, info in ipairs(STUB.menu) do if info.text == "Verbose" then verbose = true end end
+  EXPECT("log dropdown offers verbose on a dev build", verbose)
+  for _, info in ipairs(STUB.menu) do if info.text == "Basic" then info.func() end end
+  EXPECT("picking Basic saves it", OpportunistDB.log == "basic")
+  -- every dropdown's menu builds and picks without errors
+  local i = 2
+  while rawget(_G, "OpportunistDropdown" .. i) do
+    STUB.menu = {}
+    local okI, e = pcall(rawget(_G["OpportunistDropdown" .. i], "__init"))
+    if not okI then EXPECT("dropdown " .. i, false, e) end
+    if STUB.menu[1] then pcall(STUB.menu[1].func) end
+    i = i + 1
+  end
+  EXPECT("all dropdowns built", i > 8, i - 1)
+  EXPECT("over-market dropdown picked auto", OpportunistDB.react.above == "auto")
+  SLASH("settings"); SLASH("options")
 end
