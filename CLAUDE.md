@@ -17,6 +17,10 @@ Pipeline: `.devroutine/pipeline.json`, run with the dev-routine skill. Follow th
 
 ## Rules
 
+- **Services only:** follow skills for hire (crafting, cooldowns, portals, enchants, lockpicking), never goods changing
+  hands. "Crafting mooncloth robe" counts; "WTS mooncloth robe" is a stretch; "WTS [Arcanist's Belt]" never counts.
+  `Match.Service` decides; the market records only "service".
+
 - **Botting line:** automatic whispers only through `Send.lua`'s guards (master switch off by default, not AFK, input
   within the presence window, solo, nearby, rate limits, once per customer). Never cast, trade or target for the user:
   casts go through a button the user presses, one press per action.
