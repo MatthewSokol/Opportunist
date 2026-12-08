@@ -9,16 +9,20 @@ ns.DEFAULTS.marketBand = 0.1 -- an offer within 10% of the median counts as "at 
 local function Now() return time() end
 
 -- Record a tip or price from one message. Only a message naming exactly one thing counts: with two,
--- nobody can tell which the amount is for.
+-- nobody can tell which the amount is for. The market is account-wide: every character adds to it.
 function ns.Observe(p, matches, sender)
   if not (p and p.role and p.amount and p.amount > 0) or #matches ~= 1 then return false end
-  local key = matches[1].key
-  local ok = Market.Observe(ns.DB().market, key, p.mode, p.role, p.amount, Market.Hash(sender or ""), Now())
-  if ok then ns.Log("verbose", "market: %s %s %s (%s)", key, p.mode, ns.Money(p.amount), p.role) end
+  local key, hash, now = matches[1].key, Market.Hash(sender or ""), Now()
+  local mode = p.mode == "price" and "price" or "tip"
+  local ok = Market.Observe(ns.DB().market, key, mode, p.role, p.amount, hash, now)
+  if ok then
+    ns.Log("verbose", "market: %s %s %s (%s)", key, mode, ns.Money(p.amount), p.role)
+    if ns.ShareObservation then ns.ShareObservation(key, mode, p.role, p.amount, hash, now) end
+  end
   return ok
 end
 
-function ns.MarketStats(key, mode) return Market.Stats(ns.DB().market, key, mode or "tip", Now()) end
+function ns.MarketStats(key, mode, window) return Market.Stats(ns.DB().market, key, mode or "tip", Now(), window) end
 
 -- "4g (12 seen, 3g-5g)" or "no market yet (2 seen)".
 function ns.MarketText(stats)
@@ -27,24 +31,67 @@ function ns.MarketText(stats)
   return ("%s (%d seen, %s-%s)"):format(ns.Money(stats.median), stats.n, ns.Money(stats.p25), ns.Money(stats.p75))
 end
 
+-- "+12%" in green, "-5%" in red, "" without enough data.
+local function Change(change)
+  if not change then return "" end
+  local pct = math.floor(change * 100 + (change >= 0 and 0.5 or -0.5))
+  if pct == 0 then return " (steady)" end
+  return (" (%s%+d%%|r)"):format(pct > 0 and "|cff40ff40" or "|cffff6060", pct)
+end
+
+-- "24h 4g 50s (+12%), 7d 4g (+3%), 30d 4g, 1y 3g 80s" for the windows that have data.
+function ns.TrendText(key)
+  local parts, db = {}, ns.DB().market
+  for _, w in ipairs(Market.WINDOWS) do
+    local cur, change = Market.Trend(db, key, "tip", Now(), w.secs)
+    if cur then parts[#parts + 1] = ("%s %s%s"):format(w.key, ns.Money(cur.median), Change(change)) end
+  end
+  return table.concat(parts, ", ")
+end
+
+local function WindowFor(word)
+  for _, w in ipairs(Market.WINDOWS) do if w.key == word then return w end end
+end
+
+local function ShowTrends(word)
+  local w = WindowFor(word ~= "" and word or "7d")
+  if not w then ns.Print("Trend windows: 24h, 7d, 30d or 1y."); return end
+  local db, rows = ns.DB().market, {}
+  for key in pairs(db) do
+    local cur, change = Market.Trend(db, key, "tip", Now(), w.secs)
+    if change then rows[#rows + 1] = { key = key, cur = cur, change = change } end
+  end
+  if #rows == 0 then ns.Print("Not enough data for %s trends yet: each needs 3 tips in the last %s and 3 in the %s before.", w.key, w.key, w.key); return end
+  table.sort(rows, function(a, b) return math.abs(a.change) > math.abs(b.change) end)
+  ns.Print("biggest moves, last %s against the %s before:", w.key, w.key)
+  for i = 1, math.min(10, #rows) do
+    local r = rows[i]
+    DEFAULT_CHAT_FRAME:AddMessage(("  %s: %s%s"):format(Catalog.Label(r.key, ns.CharDB().recipes), ns.Money(r.cur.median), Change(r.change)))
+  end
+end
+
 ns.AddCommand("market", function(filter)
   filter = (filter or ""):lower()
-  local rows = Market.Keys(ns.DB().market, Now())
+  local first, rest = filter:match("^(%S*)%s*(.-)$")
+  if first == "trend" or first == "trends" then ShowTrends(rest); return end
+  local rows = Market.Keys(ns.DB().market, Now(), 365 * 86400)
   local recipes = ns.CharDB().recipes
   local shown = 0
   for _, row in ipairs(rows) do
     local label = Catalog.Label(row.key, recipes)
     if filter == "" or label:lower():find(filter, 1, true) or row.key:find(filter, 1, true) then
-      if shown == 0 then ns.Print("market tips (median, observations, middle half), last 30 days:") end
+      if shown == 0 then ns.Print("market tips over 30 days (median, seen, middle half), then each window and its change:") end
       shown = shown + 1
-      local suggest = Market.Suggest(row.stats)
-      DEFAULT_CHAT_FRAME:AddMessage(("  %s: %s%s"):format(label, ns.MarketText(row.stats),
+      local month = ns.MarketStats(row.key)
+      local suggest = Market.Suggest(month)
+      DEFAULT_CHAT_FRAME:AddMessage(("  %s: %s%s"):format(label, ns.MarketText(month),
         suggest and (", suggested minimum " .. ns.Money(suggest)) or ""))
-      if shown >= 25 then break end
+      DEFAULT_CHAT_FRAME:AddMessage("      " .. ns.TrendText(row.key))
+      if shown >= 15 then break end
     end
   end
   if shown == 0 then ns.Print(filter == "" and "No tips seen yet. Spend some time in a city with Trade chat." or "Nothing seen for \"%s\".", filter) end
-end, "/opp market [word] - tips seen in chat, with suggested minimums")
+end, "/opp market [word], /opp market trend [24h, 7d, 30d or 1y] - tips seen in chat, trends, suggested minimums")
 
 ns.AddCommand("forget", function(arg)
   if arg ~= "market" then ns.Print("/opp forget market clears every observed tip and price."); return end

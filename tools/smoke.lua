@@ -32,7 +32,7 @@ if SCENARIO == "market" then
   EXPECT("a message with no amount isn't", observe("LF arcanite", "E") == false)
   local s = NS.MarketStats("cd:arcanite")
   EXPECT("median from three asks", s and s.median == 40000, s and s.median)
-  SLASH("market"); SLASH("market arca"); SLASH("market zzz")
+  SLASH("market"); SLASH("market arca"); SLASH("market zzz"); SLASH("market trend"); SLASH("market trend 1y"); SLASH("market trend 2w")
   local listed = false
   for _, l in ipairs(LOG) do if l:find("Arcanite transmute: 4g (3 seen", 1, true) then listed = true end end
   EXPECT("/opp market lists it", listed)

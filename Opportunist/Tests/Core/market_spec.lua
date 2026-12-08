@@ -66,3 +66,40 @@ describe("Market.Stats and Band", function()
     assert.equals("cd:arcanite", keys[1].key); assert.equals("svc:water", keys[2].key)
   end)
 end)
+
+describe("Market history and trends", function()
+  local DAY = 86400
+  it("folds month-old observations into weekly buckets and keeps them a year", function()
+    local store, now = {}, 400 * DAY
+    for i = 1, 4 do Market.Observe(store, "k", "tip", "ask", i * G, 10 + i, now - 60 * DAY + i) end
+    Market.Observe(store, "k", "tip", "ask", 9 * G, 99, now)
+    assert.equals(1, #store.k.tip)
+    assert.equals(4, store.k.tipOld[1].n)
+    local year = Market.Stats(store, "k", "tip", now, 365 * DAY)
+    assert.equals(5, year.n)
+    assert.equals(1, Market.Stats(store, "k", "tip", now, 30 * DAY).n)
+  end)
+  it("drops what's older than a year", function()
+    local store, now = {}, 800 * DAY
+    Market.Observe(store, "k", "tip", "ask", G, 1, now - 400 * DAY)
+    Market.Observe(store, "k", "tip", "ask", G, 2, now)
+    assert.is_nil(store.k.tipOld)
+  end)
+  it("accepts a shared observation once, at its own time", function()
+    local store, now = {}, 10 * DAY
+    assert.is_true(Market.Observe(store, "k", "tip", "ask", 3 * G, 7, now, true, now - DAY))
+    assert.is_false(Market.Observe(store, "k", "tip", "ask", 3 * G, 7, now, true, now - DAY))
+    assert.is_true(store.k.tip[1].s)
+    assert.is_false(Market.Observe(store, "k", "tip", "ask", 3 * G, 8, now, true, now + 3600)) -- from the future
+  end)
+  it("gives each window and its change against the window before", function()
+    local store, now = {}, 100 * DAY
+    for i = 1, 3 do Market.Observe(store, "k", "tip", "ask", 4 * G, i, now, false, now - 10 * DAY + i) end
+    for i = 1, 3 do Market.Observe(store, "k", "tip", "ask", 5 * G, 10 + i, now, false, now - DAY + i) end
+    local week, change = Market.Trend(store, "k", "tip", now, 7 * DAY)
+    assert.equals(5 * G, week.median)
+    assert.is_near(0.25, change, 0.001)
+    local day, dayChange = Market.Trend(store, "k", "tip", now, DAY)
+    assert.equals(3, day.n); assert.is_nil(dayChange)
+  end)
+end)
