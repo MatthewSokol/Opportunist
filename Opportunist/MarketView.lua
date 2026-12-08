@@ -12,6 +12,8 @@ local function Now() return time() end
 -- nobody can tell which the amount is for. The market is account-wide: every character adds to it.
 function ns.Observe(p, matches, sender)
   if not (p and p.role and p.amount and p.amount > 0) or #matches ~= 1 then return false end
+  -- Only services: "LF someone to craft X" counts, "WTS [X] 50g" or a bare "LF X 5g" doesn't.
+  if ns.Match.Service(p, matches[1]) ~= "service" then return false end
   local key, hash, now = matches[1].key, Market.Hash(sender or ""), Now()
   local mode = p.mode == "price" and "price" or "tip"
   local ok = Market.Observe(ns.DB().market, key, mode, p.role, p.amount, hash, now)
@@ -21,6 +23,17 @@ function ns.Observe(p, matches, sender)
   end
   return ok
 end
+
+-- Builds before services-only kept linked items bought and sold in Trade: drop them once.
+ns.DEFAULTS.marketServicesOnly = false
+ns.OnLogin(function()
+  local db = ns.DB()
+  if db.marketServicesOnly then return end
+  local dropped = 0
+  for key in pairs(db.market) do if key:find("^item:") then db.market[key] = nil; dropped = dropped + 1 end end
+  db.marketServicesOnly = true
+  if dropped > 0 then ns.Log("basic", "market: dropped %d items that were trades, not services", dropped) end
+end)
 
 function ns.MarketStats(key, mode, window) return Market.Stats(ns.DB().market, key, mode or "tip", Now(), window) end
 

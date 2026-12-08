@@ -125,4 +125,29 @@ function Match.Find(p, known)
   return keep
 end
 
+-- Is this a service (someone's skill for hire: a craft, a cooldown, a portal, an enchant) or just an item
+-- changing hands? Opportunist only follows services. Returns "service", "item" or "unclear".
+--   "LF someone to craft a mooncloth robe", "LF arcanite transmute, 3g tip", "WTS transmutes, your mats": service
+--   "WTS [Arcanist's Belt] 50g", "WTB arcanite bar 50g": an item trade, not followed
+--   "LF arcanite 5g": unclear (a card may still show, but the market doesn't count it)
+local SERVICE_WORDS = { "craft", "crafts", "crafter", "crafters", "crafting", "crafted by", "make", "makes", "make me", "making",
+  "transmute", "transmutes", "transmuting", "tm", "tms", "xmute", "cd", "cds", "cooldown", "cooldowns", "enchant", "enchants",
+  "mats", "mat", "lfw", "lf work", "can craft", "can make", "service", "services" }
+-- For a linked item nobody here crafts, only plain crafting words count ("make an offer" doesn't).
+local CRAFT_WORDS = { "craft", "crafter", "crafters", "crafting", "crafted by", "can make", "make me", "your mats", "my mats", "have mats" }
+local TRADE_WORDS = { "wtb", "wts", "selling", "buying", "pst", "pm me", "for sale", "price", "obo" }
+function Match.Service(p, m)
+  if m.kind == "service" or m.kind == "generic" then return "service" end
+  local text = p.text or ""
+  local function any(list) for _, w in ipairs(list) do if Parse.Has(text, w) then return true end end end
+  if m.kind == "item" then return any(CRAFT_WORDS) and "service" or "item" end
+  if p.tipWord or p.matsSaid then return "service" end
+  for _, w in ipairs(SERVICE_WORDS) do if Parse.Has(text, w) then return "service" end end
+  for _, prof in ipairs(Catalog.PROFESSIONS) do
+    for _, w in ipairs(prof.words) do if Parse.Has(text, w) then return "service" end end
+  end
+  for _, w in ipairs(TRADE_WORDS) do if Parse.Has(text, w) then return "item" end end
+  return "unclear"
+end
+
 return Match

@@ -70,7 +70,7 @@ function ns.Judge(event, p, matches, msg, sender, channel, guid, kind, test)
   local muted = db.muted[ns.FirstName(sender)]
   if muted and muted > time() then return end
   for _, m in ipairs(matches) do
-    if m.mine then
+    if m.mine and Match.Service(p, m) ~= "item" then -- an item changing hands is not a service
       local seenKey = ns.FirstName(sender) .. m.key
       if not test and recent[seenKey] and GetTime() - recent[seenKey] < 300 then return end
       local ready, why = ns.Ready(m)

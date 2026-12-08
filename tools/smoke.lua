@@ -27,7 +27,11 @@ if SCENARIO == "market" then
     return NS.Observe(p, NS.Match.Find(p, {}), who)
   end
   EXPECT("an ask with a tip is recorded", observe("LF arcanite transmute 3g tip", "A") == true)
-  observe("LF arcanite 4g tip", "B"); observe("lf arcanite, 5g", "C")
+  observe("LF arcanite 4g tip", "B"); observe("lf arcanite tm, 5g", "C")
+  EXPECT("a bare ask isn't a service", observe("lf arcanite, 5g", "C2") == false)
+  EXPECT("buying the bar isn't a service", observe("WTB arcanite bar 50g", "C3") == false)
+  EXPECT("selling a linked item isn't", observe("WTS |cffa335ee|Hitem:16802::::::::60:::::|h[Arcanist's Belt]|h|r 50g", "C4") == false)
+  EXPECT("crafting a linked item is", observe("LF crafter for |cff1eff00|Hitem:14140::::::::60:::::|h[Mooncloth Robe]|h|r 5g tip", "C5") == true)
   EXPECT("two things in one message aren't", observe("LF arcanite and mooncloth 5g", "D") == false)
   EXPECT("a message with no amount isn't", observe("LF arcanite", "E") == false)
   local s = NS.MarketStats("cd:arcanite")
@@ -36,7 +40,7 @@ if SCENARIO == "market" then
   EXPECT("/opp market opens the window", OpportunistMarketFrame and OpportunistMarketFrame:IsShown())
   -- a seller's ad and a full-price WTB, kept apart from the tips
   observe("WTS arcanite transmute 6g tip, your mats", "F")
-  observe("WTB arcanite bar 55g", "G")
+  observe("LF arcanite transmute, no mats, 55g", "G")
   SLASH("market")
   local state, list, ui = NS.MarketWindowState()
   EXPECT("the window lists arcanite", list[1] and list[1].key == "cd:arcanite", list[1] and list[1].key)
