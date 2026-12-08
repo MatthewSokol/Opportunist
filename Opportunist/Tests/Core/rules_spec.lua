@@ -10,7 +10,7 @@ local function settings(change)
   if change then change(s) end
   return s
 end
-local market = { n = 5, median = 4 * G, p25 = 3 * G, p75 = 5 * G }
+local market = { n = 5, median = 4 * G, price = 4 * G, p25 = 3 * G, p75 = 5 * G }
 local function ctx(o)
   local c = { match = { key = "cd:arcanite", kind = "cd", mine = true }, offer = 5 * G, stats = market,
     tier = "nearby", solo = true, ready = true, inCity = true }

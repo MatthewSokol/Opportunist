@@ -3,7 +3,15 @@
 -- player repeating the same ask counts once.
 --   store[key] = { tip = { raw observations }, tipOld = { weekly buckets }, price = {...}, priceOld = {...} }
 --   raw:    { t = time, c = copper, r = "ask"|"ad", h = senderHash, s = true when shared by another player }
---   bucket: { w = week start, c = median copper, n = observations } (raw older than RAW_AGE are folded in)
+--   bucket: { w = week start, r = role, c = median copper, n = observations } (raw older than RAW_AGE fold in)
+-- Modes: "tip" is a fee on the buyer's mats, "price" a full price on the seller's mats.
+--
+-- The market price weighs the two sides of chat like an order book. WTB posts (role "ask": customers) are
+-- bids, what buyers will pay; WTS posts (role "ad": crafters) are offers, what sellers would like to get.
+-- Bids sit below where deals happen and offers above it, so the price is between them: the micro-price,
+-- the bid and offer medians weighted by how many are on the other side. More buyers than sellers pulls the
+-- price toward what sellers ask, and the other way round. With only one side seen, that side's median is
+-- the best estimate there is.
 local _, ns = ...
 ns = ns or _G.ns
 local Market = {}
@@ -43,21 +51,22 @@ function Market.Compact(entry, mode, now)
     if now - o.t > Market.RAW_AGE then
       table.remove(raw, i)
       if now - o.t <= Market.MAX_AGE then
-        local w = o.t - o.t % (7 * DAY)
+        local w = (o.t - o.t % (7 * DAY)) .. (o.r == "ad" and "d" or "a")
         weeks[w] = weeks[w] or {}
         table.insert(weeks[w], o.c)
       end
     end
   end
-  for w, values in pairs(weeks) do
+  for wk, values in pairs(weeks) do
+    local w, r = tonumber(wk:sub(1, -2)), wk:sub(-1) == "d" and "ad" or "ask"
     local b
-    for _, x in ipairs(old) do if x.w == w then b = x end end
+    for _, x in ipairs(old) do if x.w == w and (x.r or "ask") == r then b = x end end
     if b then -- merge into the existing week, weighting its median by its count
       local added = #values
       for _ = 1, math.min(b.n, 20) do values[#values + 1] = b.c end
       b.c, b.n = Median(values), b.n + added
     else
-      old[#old + 1] = { w = w, c = Median(values), n = #values }
+      old[#old + 1] = { w = w, r = r, c = Median(values), n = #values }
     end
   end
   for i = #old, 1, -1 do if now - old[i].w > Market.MAX_AGE then table.remove(old, i) end end
@@ -105,29 +114,59 @@ local function Quantile(pairsList, total, q)
   return pairsList[#pairsList][1]
 end
 
--- { n, median, p25, p75, low, high, asks, shared } over the last `window` seconds (default 30 days)
--- before `upto` (default now), or nil with nothing in it.
+local function Side(list, total)
+  if total == 0 then return nil end
+  table.sort(list, function(a, b) return a[1] < b[1] end)
+  return Quantile(list, total, 0.5), Quantile(list, total, 0.25)
+end
+
+-- The market over the last `window` seconds (default 30 days) before `upto` (default now), or nil with
+-- nothing in it: { price, n, median, p25, p75, low, high, bid, bidN, bidP25, offer, offerN, asks, shared }.
+-- price is the micro-price (see the top); bid and offer are the WTB and WTS medians.
 function Market.Stats(store, key, mode, now, window, upto)
   local entry = store and store[key]
   if not entry then return nil end
   mode = mode or "tip"
   upto = upto or now
   local from = upto - (window or Market.DEFAULT_WINDOW)
-  local list, total, asks, shared = {}, 0, 0, 0
+  local all, bids, offers = {}, {}, {}
+  local total, bidN, offerN, shared = 0, 0, 0, 0
+  local function add(c, n, role)
+    all[#all + 1] = { c, n }; total = total + n
+    if role == "ad" then offers[#offers + 1] = { c, n }; offerN = offerN + n
+    else bids[#bids + 1] = { c, n }; bidN = bidN + n end
+  end
   for _, o in ipairs(entry[mode] or {}) do
     if o.t > from and o.t <= upto then
-      list[#list + 1] = { o.c, 1 }; total = total + 1
-      if o.r == "ask" then asks = asks + 1 end
+      add(o.c, 1, o.r)
       if o.s then shared = shared + 1 end
     end
   end
   for _, b in ipairs(entry[mode .. "Old"] or {}) do
-    if b.w + 7 * DAY > from and b.w <= upto then list[#list + 1] = { b.c, b.n }; total = total + b.n end
+    if b.w + 7 * DAY > from and b.w <= upto then add(b.c, b.n, b.r) end
   end
   if total == 0 then return nil end
-  table.sort(list, function(a, b) return a[1] < b[1] end)
-  return { n = total, median = Quantile(list, total, 0.5), p25 = Quantile(list, total, 0.25), p75 = Quantile(list, total, 0.75),
-    low = list[1][1], high = list[#list][1], asks = asks, shared = shared }
+  table.sort(all, function(a, b) return a[1] < b[1] end)
+  local s = { n = total, median = Quantile(all, total, 0.5), p25 = Quantile(all, total, 0.25), p75 = Quantile(all, total, 0.75),
+    low = all[1][1], high = all[#all][1], asks = bidN, shared = shared, bidN = bidN, offerN = offerN }
+  s.bid, s.bidP25 = Side(bids, bidN)
+  s.offer = Side(offers, offerN)
+  if s.bid and s.offer then
+    s.price = math.floor((s.bid * offerN + s.offer * bidN) / (bidN + offerN) + 0.5)
+  else
+    s.price = s.bid or s.offer
+  end
+  return s
+end
+
+-- The market over `window` cut into `slices` equal periods, oldest first: { { from, to, stats or nil } }.
+function Market.Series(store, key, mode, now, window, slices)
+  local out, len = {}, window / slices
+  for i = slices, 1, -1 do
+    local upto = now - (i - 1) * len
+    out[#out + 1] = { from = upto - len, to = upto, stats = Market.Stats(store, key, mode, now, len, upto) }
+  end
+  return out
 end
 
 -- The window's stats, and its change against the window before it (a fraction, nil without enough data).
@@ -135,36 +174,39 @@ function Market.Trend(store, key, mode, now, window)
   local cur = Market.Stats(store, key, mode, now, window)
   local prev = Market.Stats(store, key, mode, now, window, now - window)
   local change
-  if cur and prev and cur.n >= Market.MIN_N and prev.n >= Market.MIN_N and prev.median > 0 then
-    change = (cur.median - prev.median) / prev.median
+  if cur and prev and cur.n >= Market.MIN_N and prev.n >= Market.MIN_N and prev.price > 0 then
+    change = (cur.price - prev.price) / prev.price
   end
   return cur, change, prev
 end
 
 -- Where an offer sits against the market: "above", "at" (within pct, e.g. 0.1 = 10%), "below", or
--- "unknown" (no offer, or too few observations). Also the difference as a fraction of the median.
+-- "unknown" (no offer, or too few observations). Also the difference as a fraction of the market price.
 function Market.Band(offer, stats, pct)
-  if not offer or not stats or stats.n < Market.MIN_N or stats.median <= 0 then return "unknown" end
-  local diff = (offer - stats.median) / stats.median
+  if not offer or not stats or stats.n < Market.MIN_N or not stats.price or stats.price <= 0 then return "unknown" end
+  local diff = (offer - stats.price) / stats.price
   if diff > (pct or 0.1) then return "above", diff end
   if diff < -(pct or 0.1) then return "below", diff end
   return "at", diff
 end
 
--- A suggested minimum tip: the 25th percentile (you'd take about three offers in four), rounded to 10 silver.
+-- A suggested minimum: the 25th percentile of what buyers offer (you'd take about three offers in four), or
+-- of everything seen when too few buyers were, rounded to 10 silver.
 function Market.Suggest(stats)
   if not stats or stats.n < Market.MIN_N then return nil end
-  return math.max(0, math.floor(stats.p25 / 1000 + 0.5) * 1000)
+  local base = (stats.bidN or 0) >= Market.MIN_N and stats.bidP25 or stats.p25
+  return math.max(0, math.floor(base / 1000 + 0.5) * 1000)
 end
 
--- Every key with tip observations in the window, most observed first: { { key, stats } }.
+-- Every key with observations in the window, most observed first: { { key, stats (buyer's mats), full
+-- (seller's mats), n } }.
 function Market.Keys(store, now, window)
   local out = {}
   for key in pairs(store or {}) do
-    local s = Market.Stats(store, key, "tip", now, window)
-    if s then out[#out + 1] = { key = key, stats = s } end
+    local s, f = Market.Stats(store, key, "tip", now, window), Market.Stats(store, key, "price", now, window)
+    if s or f then out[#out + 1] = { key = key, stats = s, full = f, n = (s and s.n or 0) + (f and f.n or 0) } end
   end
-  table.sort(out, function(a, b) if a.stats.n ~= b.stats.n then return a.stats.n > b.stats.n end return a.key < b.key end)
+  table.sort(out, function(a, b) if a.n ~= b.n then return a.n > b.n end return a.key < b.key end)
   return out
 end
 

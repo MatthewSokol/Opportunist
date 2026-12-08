@@ -34,7 +34,7 @@ function Rules.MinTip(s, m)
   return (s.minTip or {})[Rules.Category(m)] or 0, false
 end
 
--- o = { match, offer, noTip, stats, tier, solo, ready, readyWhy, inCity, busy }, s = the settings.
+-- o = { match, offer, fullPrice (the seller's mats), noTip, stats, tier, solo, ready, readyWhy, inCity, busy }, s = the settings.
 function Rules.Decide(o, s)
   local m = o.match
   local function no(why) return { why = why } end
@@ -53,7 +53,7 @@ function Rules.Decide(o, s)
   d.minTip = Rules.MinTip(s, m)
   local offer = o.noTip and 0 or o.offer
   d.band, d.diff = Market.Band(offer, o.stats, s.marketBand or 0.1)
-  d.underMin = offer ~= nil and offer < d.minTip
+  d.underMin = offer ~= nil and not o.fullPrice and offer < d.minTip -- minimums are fees on the buyer's mats
   local react = s.react or {}
   d.action = d.underMin and (react.underMin or "ignore") or (react[d.band] or "popup")
   if d.action == "auto" then
@@ -71,8 +71,8 @@ function Rules.Describe(d, stats, money)
   money = money or tostring
   if d.band == "unknown" then return "no market yet" end
   local pct = math.floor(math.abs(d.diff or 0) * 100 + 0.5)
-  if d.band == "at" then return ("at market (%s)"):format(money(stats.median)) end
-  return ("%d%% %s market (%s)"):format(pct, d.band, money(stats.median))
+  if d.band == "at" then return ("at market (%s)"):format(money(stats.price)) end
+  return ("%d%% %s market (%s)"):format(pct, d.band, money(stats.price))
 end
 
 return Rules

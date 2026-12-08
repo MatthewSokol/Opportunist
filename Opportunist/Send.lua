@@ -23,7 +23,7 @@ function ns.Fill(template, opp)
   local stacks = opp.p and opp.p.stacks
   local values = {
     item = m.label or "that", zone = select(2, ns.InCity()) or "town",
-    market = stats and stats.n >= ns.Market.MIN_N and ns.Money(stats.median) or "the usual",
+    market = stats and stats.n >= ns.Market.MIN_N and ns.Money(stats.price) or "the usual",
     tip = opp.p and opp.p.amount and ns.Money(opp.p.amount) or "a tip",
     stacks = stacks and (stacks == 1 and "a stack" or (stacks .. " stacks")) or "a stack",
     dest = (m.label or ""):gsub("^Portal to ", ""),

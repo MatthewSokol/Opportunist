@@ -45,6 +45,30 @@ function Parse.Stacks(text)
   if n then return n <= 5 and n or math.ceil(n / 20) end
 end
 
+-- Who brings the materials: "buyer" (the customer hands them over and pays a fee or tip) or "seller"
+-- (the crafter supplies them; the amount is a full price). The same words mean opposite things from a customer
+-- and from a crafter ("your mats" from a crafter means the buyer's; from a customer, the crafter's).
+local MATS = {
+  { "mats included", "seller" }, { "incl mats", "seller" }, { "including mats", "seller" }, { "mats incl", "seller" },
+  { "with mats", "seller" }, { "w/ mats", "seller" }, { "w mats", "seller" }, { "no mats needed", "seller" },
+  { "no mats", "seller", ask = "seller" }, { "dont have mats", "seller" }, { "don't have mats", "seller" },
+  { "need mats", "seller" }, { "need the mats", "seller" }, { "full price", "seller" },
+  { "bring mats", "buyer" }, { "bring your mats", "buyer" }, { "bring ur mats", "buyer" }, { "bring your own", "buyer" },
+  { "have mats", "buyer", ad = "seller" }, { "have the mats", "buyer", ad = "seller" }, { "got mats", "buyer", ad = "seller" },
+  { "mats provided", "buyer" }, { "provide mats", "buyer" }, { "own mats", "buyer" }, { "i have mats", "buyer" },
+  { "my mats", "buyer", ad = "seller" }, { "your mats", "seller", ad = "buyer" }, { "ur mats", "seller", ad = "buyer" },
+  { "yo mats", "seller", ad = "buyer" }, { "w/o mats", "seller", ad = "buyer" }, { "without mats", "seller", ad = "buyer" },
+}
+function Parse.Mats(text, role)
+  local best, bestLen
+  for _, m in ipairs(MATS) do
+    if Parse.Has(text, m[1]) and (not bestLen or #m[1] > bestLen) then
+      best, bestLen = (role == "ad" and m.ad) or (role == "ask" and m.ask) or m[2], #m[1]
+    end
+  end
+  return best
+end
+
 -- The parts of one message. `raw` may hold item, spell and enchant links.
 function Parse.Message(raw)
   local p = { items = {}, spells = {}, linkNames = {} }
@@ -65,10 +89,16 @@ function Parse.Message(raw)
   p.tipWord = any(TIP) ~= nil
   p.amount = Parse.Money(text)
   if text:find("no tip") or text:find("without tip") then p.amount, p.noTip = 0, true end
-  if p.amount then
-    local selling = Parse.Has(text, "wtb") or Parse.Has(text, "wts") or Parse.Has(text, "selling")
-    p.mode = (selling and not p.tipWord) and "price" or "tip"
-  end
+  -- Who brings the mats: said outright, or else a tip means the buyer's and buying or selling the thing
+  -- itself ("WTS arcanite bar 50g") means the seller's. mode "tip" is a fee on the buyer's mats, "price" a
+  -- full price on the seller's.
+  p.mats = Parse.Mats(text, p.role)
+  if not p.mats then
+    local trading = Parse.Has(text, "wtb") or Parse.Has(text, "wts") or Parse.Has(text, "selling")
+    p.mats = (trading and not p.tipWord) and "seller" or "buyer"
+    p.matsSaid = false
+  else p.matsSaid = true end
+  if p.amount then p.mode = p.mats == "seller" and "price" or "tip" end
   p.stacks = Parse.Stacks(text)
   return p
 end

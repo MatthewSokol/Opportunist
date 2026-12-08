@@ -26,7 +26,7 @@ end
 
 local function Summary(opp)
   local d, p = opp.decision, opp.p
-  local offer = p.noTip and "no tip" or (p.amount and ("offers " .. ns.Money(p.amount))) or "no amount said"
+  local offer = p.noTip and "no tip" or (p.amount and ("offers " .. ns.Money(p.amount) .. (p.mode == "price" and " with your mats" or ""))) or "no amount said"
   local parts = { offer, Rules.Describe(d, opp.stats, ns.Money), d.tier }
   if d.underMin then parts[#parts + 1] = "under your minimum " .. ns.Money(d.minTip) end
   if d.autoWhy then parts[#parts + 1] = "not sent: " .. d.autoWhy end
@@ -74,7 +74,8 @@ function ns.Judge(event, p, matches, msg, sender, channel, guid, kind, test)
       local seenKey = ns.FirstName(sender) .. m.key
       if not test and recent[seenKey] and GetTime() - recent[seenKey] < 300 then return end
       local ready, why = ns.Ready(m)
-      local o = { match = m, offer = p.mode == "tip" and p.amount or nil, noTip = p.noTip, stats = ns.MarketStats(m.key),
+      -- An offer is judged against the market for the same mats: a fee on their mats, or a full price on yours.
+      local o = { match = m, offer = p.amount, fullPrice = p.mode == "price", noTip = p.noTip, stats = ns.MarketStats(m.key, p.mode),
         tier = ns.Tier(event, channel, guid), solo = ns.Solo(), ready = ready, readyWhy = why, inCity = ns.InCity(), busy = ns.Busy() }
       local d = Rules.Decide(o, db)
       local entry = { label = m.label, action = d.action, why = d.why or d.autoWhy, band = d.band }

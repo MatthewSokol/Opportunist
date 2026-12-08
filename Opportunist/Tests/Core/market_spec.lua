@@ -103,3 +103,44 @@ describe("Market history and trends", function()
     assert.equals(3, day.n); assert.is_nil(dayChange)
   end)
 end)
+
+describe("Market price from bids and offers", function()
+  local DAY = 86400
+  local function book(bids, offers, now)
+    local store, h = {}, 0
+    for _, g in ipairs(bids) do h = h + 1; Market.Observe(store, "k", "tip", "ask", g * G, h, now, false, now - h) end
+    for _, g in ipairs(offers) do h = h + 1; Market.Observe(store, "k", "tip", "ad", g * G, h, now, false, now - h) end
+    return Market.Stats(store, "k", "tip", now), store
+  end
+  it("sits between what buyers bid and sellers ask, nearer the thin side", function()
+    local s = book({ 3, 3, 3 }, { 5 }, 10 * DAY)
+    assert.equals(3 * G, s.bid); assert.equals(5 * G, s.offer)
+    assert.equals(3, s.bidN); assert.equals(1, s.offerN)
+    assert.equals(math.floor(4.5 * G), s.price) -- three buyers to one seller: toward the seller's price
+    s = book({ 3 }, { 5, 5, 5 }, 10 * DAY)
+    assert.equals(math.floor(3.5 * G), s.price) -- three sellers to one buyer: toward the bid
+  end)
+  it("uses the one side it has", function()
+    assert.equals(3 * G, book({ 3, 3, 3 }, {}, 10 * DAY).price)
+    assert.equals(6 * G, book({}, { 6, 6 }, 10 * DAY).price)
+  end)
+  it("suggests from what buyers bid", function()
+    local s = book({ 2, 3, 4, 5 }, { 9, 9, 9, 9 }, 10 * DAY)
+    assert.equals(Market.Suggest(s), math.floor(s.bidP25 / 1000 + 0.5) * 1000)
+    assert.truthy(Market.Suggest(s) < 4 * G)
+  end)
+  it("keeps bids and offers apart in old weekly buckets", function()
+    local store, now = {}, 200 * DAY
+    for i = 1, 3 do Market.Observe(store, "k", "tip", "ask", 3 * G, i, now - 60 * DAY) end
+    for i = 1, 3 do Market.Observe(store, "k", "tip", "ad", 7 * G, 10 + i, now - 60 * DAY) end
+    Market.Observe(store, "k", "tip", "ask", 3 * G, 99, now)
+    local s = Market.Stats(store, "k", "tip", now, 365 * DAY)
+    assert.equals(3 * G, s.bid); assert.equals(7 * G, s.offer); assert.equals(7, s.n)
+  end)
+  it("cuts a window into a series", function()
+    local _, store = book({ 3, 3, 3 }, { 5 }, 10 * DAY)
+    local series = Market.Series(store, "k", "tip", 10 * DAY, 7 * DAY, 7)
+    assert.equals(7, #series)
+    assert.truthy(series[7].stats); assert.is_nil(series[1].stats)
+  end)
+end)
