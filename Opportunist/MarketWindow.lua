@@ -9,15 +9,16 @@ local PERIODS = { { key = "24h", secs = 86400, slices = 24, ago = "24 hours ago"
   { key = "30d", secs = 30 * 86400, slices = 30, ago = "30 days ago" },
   { key = "1y", secs = 365 * 86400, slices = 52, ago = "a year ago" } }
 local MATS = {
-  tip = { "Buyer brings mats", "A fee for the work: the buyer hands over the materials." },
-  price = { "Seller brings mats", "A full price: the crafter supplies the materials." },
+  tip = { "Buyer's mats", "The buyer hands over the materials and pays a fee for the work." },
+  price = { "Seller's mats", "The crafter supplies the materials: a full price." },
 }
-local SERVICE_MODES = { tip = { "Tip", "What people tip for it." }, price = { "Set price", "What people charge or pay outright." } }
+local SERVICE_MODES = { tip = { "Tip", "What people tip for it." }, price = { "Price", "What people charge or pay outright." } }
 local KIND_TEXT = { cd = "Profession cooldown", craft = "Profession recipe", item = "Crafted item", port = "Mage portal", svc = "Class skill", prof = "Any work in this profession" }
-local ROWS, GRAPH_W, GRAPH_H = 15, 430, 150
+local ROWS, GRAPH_W, GRAPH_H = 14, 430, 150
 local GOLD, GREEN, RED = { 1, 0.82, 0 }, { 0.3, 0.9, 0.3 }, { 1, 0.35, 0.35 }
 
 local state = { period = 2, mode = nil, key = nil, filter = "", sort = "seen", offset = 0 }
+ns.DEFAULTS.marketMine = false -- the market window's "Only what I can do"
 local win, rows, list, ui = nil, {}, {}, {}
 
 local function Now() return time() end
@@ -133,18 +134,40 @@ local function Tex(parent, layer, color, a)
 end
 
 -- The list on the left: every key seen in the period, filtered and sorted.
+-- Can this character do it? The recipe, spell, class or profession, not whether it's ready right now.
+local function CanDo(key, known)
+  local kind, id = key:match("^(%a+):(.+)$")
+  local spellKnown = Api("IsPlayerSpell") or Api("IsSpellKnown")
+  if kind == "cd" then for _, r in pairs(known.recipes) do if r.cd == id then return true end end return false end
+  if kind == "craft" then return known.recipes[tonumber(id)] ~= nil end
+  if kind == "item" then for _, r in pairs(known.recipes) do if r.output == tonumber(id) then return true end end return false end
+  if kind == "port" then
+    for _, p in ipairs(Catalog.PORTALS) do
+      if p.key == id then return known.class == "MAGE" and p.faction == known.faction and (not spellKnown or spellKnown(p.spell)) end
+    end
+    return false
+  end
+  if kind == "svc" then local s = Catalog.SERVICES[id]; return s ~= nil and s.class == known.class end
+  if kind == "prof" then return (known.profs or {})[id] and true or false end
+  return false
+end
+
 local function BuildList()
   local period = PERIODS[state.period]
   local recipes, now = ns.CharDB().recipes, Now()
   list = {}
+  local known, mine = ns.Known(), ns.DB().marketMine
   for _, row in ipairs(Market.Keys(ns.DB().market, now, period.secs)) do
-    local thing = Thing(row.key)
+    if mine and not CanDo(row.key, known) then row = nil end
+    local thing = row and Thing(row.key)
+    if row then
     local label = thing.name
     local f = state.filter
     if f == "" or label:lower():find(f, 1, true) or Catalog.Label(row.key, recipes):lower():find(f, 1, true) or row.key:find(f, 1, true) then
       local mode = (row.stats and row.stats.n or 0) >= (row.full and row.full.n or 0) and "tip" or "price"
       local _, change = Market.Trend(ns.DB().market, row.key, mode, now, period.secs)
       list[#list + 1] = { key = row.key, label = label, thing = thing, mode = mode, stats = mode == "tip" and row.stats or row.full, n = row.n, change = change }
+    end
     end
   end
   if state.sort == "moves" then
@@ -169,6 +192,8 @@ local function ShowList()
   end
   ui.sortBtn:SetText(state.sort == "moves" and "Sort: biggest moves" or "Sort: most seen")
   ui.empty:SetShown(#list == 0)
+  ui.empty:SetText(ns.DB().marketMine and "Nothing seen yet for what this character can do." or "Nothing seen yet. Spend some time in a city with Trade chat.")
+  ui.mine:SetChecked(ns.DB().marketMine)
 end
 
 local function Pick(key)
@@ -177,8 +202,9 @@ local function Pick(key)
   Refresh()
 end
 
--- The graph: one gold bar per slice for the market price, a green tick for what buyers bid, a red one for
--- what sellers ask. Empty slices stay empty.
+-- The graph: three lines over the period, gold for the market price, green for what buyers bid (WTB), red
+-- for what sellers ask (WTS). Each slice with data is a dot; dots are joined across empty slices.
+local SERIES = { { "price", GOLD, 2.5 }, { "bid", GREEN, 1.5 }, { "offer", RED, 1.5 } }
 local function ShowGraph(series)
   local top = 0
   for _, s in ipairs(series) do
@@ -187,19 +213,26 @@ local function ShowGraph(series)
   end
   top = top * 1.1
   local slot = GRAPH_W / #series
-  for i = 1, #ui.bars do ui.bars[i]:Hide(); ui.bids[i]:Hide(); ui.offers[i]:Hide() end
   local function Y(c) return math.max(1, c / top * GRAPH_H) end
-  for i, s in ipairs(series) do
-    local st, x = s.stats, (i - 1) * slot
-    if st and top > 0 then
-      local bar = ui.bars[i]
-      bar:ClearAllPoints(); bar:SetPoint("BOTTOMLEFT", ui.graph, "BOTTOMLEFT", x + slot * 0.2, 0)
-      bar:SetSize(math.max(1, slot * 0.6), Y(st.price)); bar:Show()
-      for _, side in ipairs({ { ui.bids[i], st.bid }, { ui.offers[i], st.offer } }) do
-        if side[2] then
-          side[1]:ClearAllPoints(); side[1]:SetPoint("BOTTOMLEFT", ui.graph, "BOTTOMLEFT", x + slot * 0.1, Y(side[2]) - 1)
-          side[1]:SetSize(math.max(2, slot * 0.8), 2); side[1]:Show()
+  for _, def in ipairs(SERIES) do
+    local field, set = def[1], ui.lines[def[1]]
+    for _, d in ipairs(set.dots) do d:Hide() end
+    for _, l in ipairs(set.segs) do l:Hide() end
+    local lastX, lastY, n = nil, nil, 0
+    for i, s in ipairs(series) do
+      local v = s.stats and s.stats[field]
+      if v and top > 0 then
+        n = n + 1
+        local x, y = (i - 0.5) * slot, Y(v)
+        local dot = set.dots[n]
+        dot:ClearAllPoints(); dot:SetPoint("CENTER", ui.graph, "BOTTOMLEFT", x, y); dot:Show()
+        local seg = lastX and set.segs[n - 1]
+        if seg then
+          seg:SetStartPoint("BOTTOMLEFT", ui.graph, lastX, lastY)
+          seg:SetEndPoint("BOTTOMLEFT", ui.graph, x, y)
+          seg:Show()
         end
+        lastX, lastY = x, y
       end
     end
   end
@@ -224,8 +257,7 @@ local function ShowDetail()
     ((thing.item or thing.spell) and ". Shift-click the icon to link it." or ""))
   for i, b in ipairs(ui.periodBtns) do b:SetEnabled(i ~= state.period) end
   local mode = state.mode or "tip"
-  for m, b in pairs(ui.modeBtns) do b:SetText(ModeLabel(key, m)[1]); b:SetEnabled(m ~= mode) end
-  ui.modeNote:SetText(ModeLabel(key, mode)[2])
+  for m, b in pairs(ui.modeBtns) do b:SetText(ModeLabel(key, m)[1]); b:SetEnabled(m ~= mode); b.tip = ModeLabel(key, m)[2] end
 
   local st, change = Market.Trend(db, key, mode, now, period.secs)
   local lines = {}
@@ -279,7 +311,7 @@ local function Build()
   Text(win, "GameFontDisableSmall", 158, -36):SetText("search")
   for i = 1, ROWS do
     local r = CreateFrame("Button", "OpportunistMarketRow" .. i, win)
-    r:SetSize(220, 22); r:SetPoint("TOPLEFT", 12, -82 - (i - 1) * 23)
+    r:SetSize(220, 22); r:SetPoint("TOPLEFT", 12, -104 - (i - 1) * 23)
     r.sel = Tex(r, "BACKGROUND", GOLD, 0.2); r.sel:SetAllPoints(); r.sel:Hide()
     local hl = Tex(r, "HIGHLIGHT", { 1, 1, 1 }, 0.08); hl:SetAllPoints()
     r.icon = r:CreateTexture(nil, "ARTWORK"); r.icon:SetSize(18, 18); r.icon:SetPoint("LEFT", 2, 0)
@@ -288,9 +320,17 @@ local function Build()
     r:SetScript("OnClick", function(self) if self.key then Pick(self.key) end end)
     rows[i] = r
   end
+  local mine = CreateFrame("CheckButton", "OpportunistMarketMine", win, "UICheckButtonTemplate")
+  mine:SetSize(24, 24); mine:SetPoint("TOPLEFT", 10, -78)
+  local mineText = rawget(mine, "Text") or Text(mine, "GameFontHighlightSmall", 26, -6)
+  mineText:SetText("Only what this character can do")
+  mine:SetScript("OnClick", function(self)
+    ns.DB().marketMine = self:GetChecked() and true or false; state.offset = 0; state.key = nil; Refresh()
+  end)
+  ui.mine = mine
   win:EnableMouseWheel(true)
   win:SetScript("OnMouseWheel", function(_, delta) state.offset = state.offset - delta * 3; Refresh() end)
-  ui.empty = Text(win, "GameFontDisable", 20, -90, 200)
+  ui.empty = Text(win, "GameFontDisable", 20, -112, 200)
   ui.empty:SetText("Nothing seen yet. Spend some time in a city with Trade chat.")
 
   -- right: the chosen thing
@@ -303,7 +343,8 @@ local function Build()
   icon:SetScript("OnEnter", function(self)
     local t = self.thing or {}
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    if t.item then GameTooltip:SetItemByID(t.item) elseif t.spell then GameTooltip:SetSpellByID(t.spell) end
+    -- a recipe you know shows its reagents; otherwise the item it makes, or the spell
+    if t.spell and (t.recipe or not t.item) then GameTooltip:SetSpellByID(t.spell) elseif t.item then GameTooltip:SetItemByID(t.item) end
     GameTooltip:Show()
   end)
   icon:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -321,21 +362,37 @@ local function Build()
     ui.periodBtns[i] = Button(d, p.key, 48, (i - 1) * 50, -50, function() state.period = i; Refresh() end)
   end
   ui.modeBtns = {
-    tip = Button(d, MATS.tip[1], 140, 205, -50, function() state.mode = "tip"; Refresh() end),
-    price = Button(d, MATS.price[1], 140, 315 + 30, -50, function() state.mode = "price"; Refresh() end),
+    tip = Button(d, MATS.tip[1], 100, 230, -50, function() state.mode = "tip"; Refresh() end),
+    price = Button(d, MATS.price[1], 100, 332, -50, function() state.mode = "price"; Refresh() end),
   }
-  ui.modeNote = Text(d, "GameFontDisableSmall", 0, -76, 460)
-  ui.stats = Text(d, "GameFontHighlight", 0, -94, 460)
+  for _, b in pairs(ui.modeBtns) do -- what each means, on hover
+    b:SetScript("OnEnter", function(self)
+      GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:SetText(self.tip or ""); GameTooltip:Show()
+    end)
+    b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  end
+  ui.stats = Text(d, "GameFontHighlight", 0, -82, 460)
   ui.stats:SetSpacing(3)
 
   local g = CreateFrame("Frame", nil, d)
   g:SetSize(GRAPH_W, GRAPH_H); g:SetPoint("BOTTOMLEFT", 0, 34)
   local bg = Tex(g, "BACKGROUND", { 0, 0, 0 }, 0.4); bg:SetAllPoints()
-  ui.graph, ui.bars, ui.bids, ui.offers = g, {}, {}, {}
-  for i = 1, 52 do
-    ui.bars[i] = Tex(g, "ARTWORK", GOLD, 0.75)
-    ui.bids[i] = Tex(g, "OVERLAY", GREEN)
-    ui.offers[i] = Tex(g, "OVERLAY", RED)
+  ui.graph, ui.lines = g, {}
+  for _, frac in ipairs({ 0.5, 1 / 1.1 }) do -- grid at the middle and the top value
+    local grid = Tex(g, "BORDER", { 1, 1, 1 }, 0.08)
+    grid:SetHeight(1); grid:SetPoint("BOTTOMLEFT", 0, GRAPH_H * frac); grid:SetPoint("RIGHT")
+  end
+  for _, def in ipairs(SERIES) do
+    local set = { dots = {}, segs = {} }
+    for i = 1, 52 do
+      set.dots[i] = Tex(g, "OVERLAY", def[2]); set.dots[i]:SetSize(def[3] + 2.5, def[3] + 2.5); set.dots[i]:Hide()
+      if g.CreateLine and i < 52 then -- no Line objects: dots only
+        local l = g:CreateLine(nil, def[1] == "price" and "OVERLAY" or "ARTWORK")
+        l:SetThickness(def[3]); l:SetColorTexture(def[2][1], def[2][2], def[2][3], 0.9); l:Hide()
+        set.segs[i] = l
+      end
+    end
+    ui.lines[def[1]] = set
   end
   ui.yTop = g:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall"); ui.yTop:SetPoint("TOPLEFT", g, "TOPRIGHT", 4, 0)
   ui.yMid = g:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall"); ui.yMid:SetPoint("LEFT", g, "RIGHT", 4, 0)
@@ -345,7 +402,7 @@ local function Build()
   ui.noData = g:CreateFontString(nil, "ARTWORK", "GameFontDisable"); ui.noData:SetPoint("CENTER")
   ui.noData:SetText("No data in this period")
   local legend = g:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall"); legend:SetPoint("TOP", g, "BOTTOM", 0, -2)
-  legend:SetText("|cffffd100bar: market price|r   |cff4ce64cgreen: buyers bid (WTB)|r   |cffff5959red: sellers ask (WTS)|r")
+  legend:SetText("|cffffd100market price|r   |cff4ce64cbuyers bid (WTB)|r   |cffff5959sellers ask (WTS)|r")
 
   win:SetScript("OnShow", Refresh)
   -- Item names arrive from the server a moment after they're first asked for.

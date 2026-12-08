@@ -53,11 +53,11 @@ if SCENARIO == "market" then
   local stats = ui.stats:GetText()
   EXPECT("shows the market price", stats:find("Market price", 1, true) ~= nil, stats)
   EXPECT("shows buyers and sellers", stats:find("Buyers (WTB):|r 4g typical, 3 seen", 1, true) and stats:find("Sellers (WTS):|r 6g", 1, true), stats)
-  EXPECT("shows the seller's mats price too", stats:find("Seller brings mats: 55g", 1, true) ~= nil, stats)
+  EXPECT("shows the seller's mats price too", stats:find("Seller's mats: 55g", 1, true) ~= nil, stats)
   EXPECT("icon is the arcanite bar", ui.icon.thing and ui.icon.thing.item == 12360)
-  local bars = 0
-  for _, b in ipairs(ui.bars) do if b:IsShown() then bars = bars + 1 end end
-  EXPECT("graph draws a bar", bars >= 1, bars)
+  local dots = 0
+  for _, d in ipairs(ui.lines.price.dots) do if d:IsShown() then dots = dots + 1 end end
+  EXPECT("graph plots the price", dots >= 1, dots)
   for i, b in ipairs(ui.periodBtns) do CLICK(b, "period " .. i) end
   EXPECT("period buttons switch", state.period == 4)
   CLICK(ui.modeBtns.price, "seller brings mats")
@@ -65,6 +65,16 @@ if SCENARIO == "market" then
   CLICK(ui.sortBtn, "sort")
   EXPECT("sort switches", state.sort == "moves")
   CLICK(OpportunistMarketRow1, "row 1")
+  -- only what this character can do: a mage with no recipes can't transmute
+  OpportunistMarketMine:SetChecked(true); CLICK(OpportunistMarketMine, "only mine")
+  EXPECT("only mine saved", OpportunistDB.marketMine == true)
+  EXPECT("only mine hides what you can't do", #select(2, NS.MarketWindowState()) == 0, #select(2, NS.MarketWindowState()))
+  OpportunistCharDB.recipes[17187] = { name = "Transmute: Arcanite", output = 12360, prof = "alchemy", cd = "arcanite" }
+  SLASH("market")
+  local _, mineList = NS.MarketWindowState()
+  EXPECT("only mine shows it once the recipe is known", #mineList == 1 and mineList[1].key == "cd:arcanite", #mineList)
+  OpportunistMarketMine:SetChecked(false); CLICK(OpportunistMarketMine, "all")
+  EXPECT("unchecked shows everything again", #select(2, NS.MarketWindowState()) == 2, #select(2, NS.MarketWindowState()))
   SLASH("market zzz")
   EXPECT("a search with no match empties the list", #select(2, NS.MarketWindowState()) == 0)
   SLASH("forget market")
