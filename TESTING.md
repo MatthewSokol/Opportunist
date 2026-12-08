@@ -22,6 +22,8 @@ tag: **[beta]** rows must pass before a CurseForge Beta, **[release]** rows befo
 ### 2.2 First version (unit 0.1.0: PRs parse, market, conditions, react, waterboy, settings, docs)
 
 - 2.2.1 [beta] Open each profession window once; `/opp recipes` lists them, with cooldowns (Arcanite, Mooncloth...). *journal: recipes-read*
+  - 2.2.1.fix [backlog] Found in play: recipes were saved without their profession (Forever's GetTradeSkillLine returns the name first) and every rescan was journaled. Fixed in PR #8. *auto executed*
+  - 2.2.1.retest [beta] Open your profession windows again: `/opp recipes` now names the professions ("alchemy 15"), not "?". *journal: recipes-read*
 - 2.2.2 [beta] `/opp test LF arcanite 5g tip` on a character with the cooldown ready: a card shows the request, "no market yet" or the market comparison, Send/Edit/Mute; Send prints "(test, not sent)".
 - 2.2.3 [beta] Card buttons: drag to move (stays after `/reload`), X dismisses, Edit opens `/w Testplayer ...` in the chat box, Mute hides that player.
 - 2.2.4 [release] In Orgrimmar or another city for 15 minutes: real Trade requests for things you can do show as cards and chat highlights; ads ("LFW", "WTS") never do. *journal: opportunity*
