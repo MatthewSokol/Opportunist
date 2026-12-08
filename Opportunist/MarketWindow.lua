@@ -20,6 +20,7 @@ local GOLD, GREEN, RED = { 1, 0.82, 0 }, { 0.3, 0.9, 0.3 }, { 1, 0.35, 0.35 }
 local state = { period = 2, mode = nil, key = nil, filter = "", sort = "seen", offset = 0 }
 ns.DEFAULTS.marketMine = false -- the market window's "Only what I can do"
 local win, rows, list, ui = nil, {}, {}, {}
+local rowKey = {} -- [row] = the key it shows, or nil on a header
 
 local function Now() return time() end
 local function Api(name) return rawget(_G, name) end
@@ -67,7 +68,7 @@ local function Thing(key)
   end
   if kind == "prof" then
     for _, p in ipairs(Catalog.PROFESSIONS) do
-      if p.key == id then return { name = (SpellName(p.spell) or p.name) .. " (any)", spell = p.spell } end
+      if p.key == id then return { name = (SpellName(p.spell) or p.name) .. " (general)", spell = p.spell, general = p.name } end
     end
   end
   return { name = key }
@@ -152,6 +153,29 @@ local function CanDo(key, known)
   return false
 end
 
+-- Which profession or class a key belongs to: { key, label, order, spell (for the header icon) }.
+local CLASSES = { MAGE = "Mage", ROGUE = "Rogue" }
+local function ProfGroup(prof)
+  for _, p in ipairs(Catalog.PROFESSIONS) do if p.key == prof then return { key = prof, label = p.name, order = 0, spell = p.spell } end end
+  return { key = prof, label = prof:sub(1, 1):upper() .. prof:sub(2), order = 0 }
+end
+local function Group(key, recipes)
+  local kind, id = key:match("^(%a+):(.+)$")
+  local prof
+  if kind == "cd" then prof = (Catalog.Cooldown(id) or {}).prof
+  elseif kind == "craft" then prof = (recipes[tonumber(id)] or {}).prof
+  elseif kind == "item" then for _, r in pairs(recipes) do if r.output == tonumber(id) then prof = r.prof end end
+  elseif kind == "prof" then prof = id
+  elseif kind == "port" then return { key = "MAGE", label = "Mage", order = 1 }
+  elseif kind == "svc" then
+    local class = (Catalog.SERVICES[id] or {}).class or "?"
+    return { key = class, label = CLASSES[class] or class, order = 1, spell = (Catalog.SERVICES[id] or {}).spell }
+  end
+  if prof then return ProfGroup(prof) end
+  return { key = "zother", label = "Crafted items, profession not known", order = 2 }
+end
+ns.MarketGroup = Group
+
 local function BuildList()
   local period = PERIODS[state.period]
   local recipes, now = ns.CharDB().recipes, Now()
@@ -166,13 +190,30 @@ local function BuildList()
     if f == "" or label:lower():find(f, 1, true) or Catalog.Label(row.key, recipes):lower():find(f, 1, true) or row.key:find(f, 1, true) then
       local mode = (row.stats and row.stats.n or 0) >= (row.full and row.full.n or 0) and "tip" or "price"
       local _, change = Market.Trend(ns.DB().market, row.key, mode, now, period.secs)
-      list[#list + 1] = { key = row.key, label = label, thing = thing, mode = mode, stats = mode == "tip" and row.stats or row.full, n = row.n, change = change }
+      list[#list + 1] = { key = row.key, label = label, thing = thing, mode = mode, stats = mode == "tip" and row.stats or row.full,
+        n = row.n, change = change, group = Group(row.key, recipes) }
     end
     end
   end
-  if state.sort == "moves" then
-    table.sort(list, function(a, b) return math.abs(a.change or 0) > math.abs(b.change or 0) end)
+  -- Grouped by profession (then classes, then the rest), the general asks first in each, then by the sort.
+  table.sort(list, function(a, b)
+    local ga, gb = a.group, b.group
+    if ga.order ~= gb.order then return ga.order < gb.order end
+    if ga.label ~= gb.label then return ga.label < gb.label end
+    if (a.thing.general ~= nil) ~= (b.thing.general ~= nil) then return a.thing.general ~= nil end
+    if state.sort == "moves" then return math.abs(a.change or 0) > math.abs(b.change or 0) end
+    if a.n ~= b.n then return a.n > b.n end
+    return a.label < b.label
+  end)
+  local grouped, last = {}, nil
+  for _, item in ipairs(list) do
+    if item.group.key ~= last then
+      last = item.group.key
+      grouped[#grouped + 1] = { header = true, label = item.group.label, thing = { spell = item.group.spell } }
+    end
+    grouped[#grouped + 1] = item
   end
+  list = grouped
   state.offset = math.max(0, math.min(state.offset, #list - ROWS))
 end
 
@@ -182,13 +223,16 @@ local function ShowList()
   for i = 1, ROWS do
     local r, item = rows[i], list[i + state.offset]
     if item then
-      r.key = item.key
-      r.name:SetText(item.label)
+      rowKey[r] = item.key -- nil on a profession header
+      r.name:SetText(item.header and ("|cffffd100" .. item.label .. "|r") or ("   " .. item.label))
+      r.icon:SetShown(item.header == nil or item.thing.spell ~= nil)
       r.icon:SetTexture(Icon(item.thing))
-      r.price:SetText(item.stats and item.stats.price and ns.Money(item.stats.price) or "")
+      if item.header then r.price:SetText("")
+      elseif item.thing.general then r.price:SetText(("|cffaaaaaa%d asks|r"):format(item.n)) -- mixed items: no one price
+      else r.price:SetText(item.stats and item.stats.price and ns.Money(item.stats.price) or "") end
       r.sel:SetShown(item.key == state.key)
       r:Show()
-    else r.key = nil; r:Hide() end
+    else rowKey[r] = nil; r:Hide() end
   end
   ui.sortBtn:SetText(state.sort == "moves" and "Sort: biggest moves" or "Sort: most seen")
   ui.empty:SetShown(#list == 0)
@@ -253,7 +297,11 @@ local function ShowDetail()
   ui.name:SetText(thing.name)
   local kind = key:match("^(%a+):")
   local makes = thing.recipe and thing.item and (ItemLink(thing.item) or ItemName(thing.item))
-  ui.kind:SetText((KIND_TEXT[kind] or "") .. (makes and (", makes " .. makes) or "") ..
+  local group = Group(key, ns.CharDB().recipes)
+  local what = ({ cd = group.label .. " cooldown", craft = group.label .. " recipe",
+    item = group.order == 2 and "Crafted item, profession not known" or (group.label .. " crafted item"),
+    prof = "Asks for any " .. group.label:lower() .. " work, not one item", port = "Mage portal", svc = group.label .. " skill" })[kind]
+  ui.kind:SetText((what or KIND_TEXT[kind] or "") .. (makes and (", makes " .. makes) or "") ..
     ((thing.item or thing.spell) and ". Shift-click the icon to link it." or ""))
   for i, b in ipairs(ui.periodBtns) do b:SetEnabled(i ~= state.period) end
   local mode = state.mode or "tip"
@@ -265,7 +313,13 @@ local function ShowDetail()
     lines[1] = ("Nothing seen with %s in the last %s."):format(ModeLabel(key, mode)[1]:lower(), period.key)
   else
     local few = st.n < Market.MIN_N and "  |cffaaaaaa(too few to trust yet)|r" or ""
-    lines[#lines + 1] = ("|cffffd100Market price: %s|r   %s%s"):format(ns.Money(st.price), change and (Change(change) .. " on the " .. period.key .. " before") or "", few)
+    if thing.general then -- many different items: only a rough guide, not a price
+      lines[#lines + 1] = ("|cffffd100Typical tip on a general %s ask: %s|r   %s%s"):format(thing.general:lower(), ns.Money(st.price),
+        change and (Change(change) .. " on the " .. period.key .. " before") or "", few)
+      lines[#lines + 1] = "|cffaaaaaaThese asks are for different items, so it's only a rough guide.|r"
+    else
+      lines[#lines + 1] = ("|cffffd100Market price: %s|r   %s%s"):format(ns.Money(st.price), change and (Change(change) .. " on the " .. period.key .. " before") or "", few)
+    end
     lines[#lines + 1] = ("|cff4ce64cBuyers (WTB):|r %s"):format(st.bid and ("%s typical, %d seen"):format(ns.Money(st.bid), st.bidN) or "none seen")
     lines[#lines + 1] = ("|cffff5959Sellers (WTS):|r %s"):format(st.offer and ("%s typical, %d seen"):format(ns.Money(st.offer), st.offerN) or "none seen")
     lines[#lines + 1] = ("Range %s to %s, middle half %s to %s"):format(ns.Money(st.low), ns.Money(st.high), ns.Money(st.p25), ns.Money(st.p75))
@@ -284,7 +338,9 @@ end
 Refresh = function()
   if not win then return end
   BuildList()
-  if state.key == nil and list[1] then state.key, state.mode = list[1].key, list[1].mode end
+  if state.key == nil then
+    for _, item in ipairs(list) do if item.key then state.key, state.mode = item.key, item.mode; break end end
+  end
   ShowList()
   ShowDetail()
 end
@@ -317,7 +373,7 @@ local function Build()
     r.icon = r:CreateTexture(nil, "ARTWORK"); r.icon:SetSize(18, 18); r.icon:SetPoint("LEFT", 2, 0)
     r.name = Text(r, "GameFontHighlightSmall", 24, -5, 130)
     r.price = r:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall"); r.price:SetPoint("TOPRIGHT", -4, -5)
-    r:SetScript("OnClick", function(self) if self.key then Pick(self.key) end end)
+    r:SetScript("OnClick", function(self) if rowKey[self] then Pick(rowKey[self]) end end)
     rows[i] = r
   end
   local mine = CreateFrame("CheckButton", "OpportunistMarketMine", win, "UICheckButtonTemplate")

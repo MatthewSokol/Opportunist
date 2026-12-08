@@ -43,9 +43,11 @@ if SCENARIO == "market" then
   observe("LF arcanite transmute, no mats, 55g", "G")
   SLASH("market")
   local state, list, ui = NS.MarketWindowState()
-  EXPECT("the window lists arcanite", list[1] and list[1].key == "cd:arcanite", list[1] and list[1].key)
+  local function entries(l) local out = {}; for _, it in ipairs(l) do if it.key then out[#out + 1] = it end end; return out end
+  EXPECT("grouped under Alchemy", list[1] and list[1].header and list[1].label == "Alchemy", list[1] and list[1].label)
+  EXPECT("the window lists arcanite", list[2] and list[2].key == "cd:arcanite", list[2] and list[2].key)
   EXPECT("first row picked", state.key == "cd:arcanite")
-  EXPECT("listed by its recipe name", list[1].label == "Transmute: Arcanite", list[1].label)
+  EXPECT("listed by its recipe name", list[2].label == "Transmute: Arcanite", list[2].label)
   EXPECT("header names the recipe", ui.name:GetText() == "Transmute: Arcanite", ui.name:GetText())
   local robe
   for _, it in ipairs(list) do if it.key == "item:14140" then robe = it end end
@@ -71,10 +73,21 @@ if SCENARIO == "market" then
   EXPECT("only mine hides what you can't do", #select(2, NS.MarketWindowState()) == 0, #select(2, NS.MarketWindowState()))
   OpportunistCharDB.recipes[17187] = { name = "Transmute: Arcanite", output = 12360, prof = "alchemy", cd = "arcanite" }
   SLASH("market")
-  local _, mineList = NS.MarketWindowState()
+  local mineList = entries(select(2, NS.MarketWindowState()))
   EXPECT("only mine shows it once the recipe is known", #mineList == 1 and mineList[1].key == "cd:arcanite", #mineList)
   OpportunistMarketMine:SetChecked(false); CLICK(OpportunistMarketMine, "all")
-  EXPECT("unchecked shows everything again", #select(2, NS.MarketWindowState()) == 2, #select(2, NS.MarketWindowState()))
+  local all = entries(select(2, NS.MarketWindowState()))
+  EXPECT("unchecked shows everything again", #all == 2, #all)
+  local robeGroup
+  for _, it in ipairs(select(2, NS.MarketWindowState())) do if it.header and it.label:find("not known", 1, true) then robeGroup = true end end
+  EXPECT("a crafted item from an unknown profession gets its own group", robeGroup)
+  -- a general ask: "(general)", a count instead of a price
+  observe("LF blacksmith 2g tip", "H"); observe("LF bs, 3g tip", "I")
+  SLASH("market black")
+  local gen = entries(select(2, NS.MarketWindowState()))[1]
+  EXPECT("general ask named (general)", gen and gen.label == "Blacksmithing (general)", gen and gen.label)
+  EXPECT("general ask shows asks, not a price", OpportunistMarketRow2.price:GetText():find("2 asks", 1, true) ~= nil, OpportunistMarketRow2.price:GetText())
+  EXPECT("its detail says it's a rough guide", ui.stats:GetText():find("rough guide", 1, true) ~= nil, ui.stats:GetText())
   SLASH("market zzz")
   EXPECT("a search with no match empties the list", #select(2, NS.MarketWindowState()) == 0)
   SLASH("forget market")

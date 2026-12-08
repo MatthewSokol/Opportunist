@@ -8,16 +8,16 @@ ns.Catalog = Catalog
 -- Profession cooldowns. `recipe` is the recipe's name in the profession window; `words` are what people type.
 -- `notBefore`: a word right after the match that means something else ("mooncloth robe" is a craft).
 Catalog.COOLDOWNS = {
-  { key = "arcanite", label = "Arcanite transmute", recipe = "Transmute: Arcanite", output = 12360,
+  { key = "arcanite", prof = "alchemy", label = "Arcanite transmute", recipe = "Transmute: Arcanite", output = 12360,
     words = { "arcanite", "arc bar", "arc bars", "arc transmute", "arc tm", "arcanite transmute", "transmute arcanite" } },
-  { key = "mooncloth", label = "Mooncloth", recipe = "Mooncloth", output = 14342, words = { "mooncloth", "moon cloth" },
+  { key = "mooncloth", prof = "tailoring", label = "Mooncloth", recipe = "Mooncloth", output = 14342, words = { "mooncloth", "moon cloth" },
     notBefore = { "robe", "bag", "boots", "gloves", "vest", "shoulders", "circlet", "leggings", "belt", "cape" } },
-  { key = "curedhide", label = "Cured Rugged Hide", recipe = "Cured Rugged Hide", output = 15407,
+  { key = "curedhide", prof = "leatherworking", label = "Cured Rugged Hide", recipe = "Cured Rugged Hide", output = 15407,
     words = { "cured rugged hide", "cured rugged", "cured hide", "cured hides", "cure hide", "cure hides" } },
-  { key = "salt", label = "Refined Deeprock Salt", recipe = "Refined Deeprock Salt", output = 15409,
+  { key = "salt", prof = "leatherworking", label = "Refined Deeprock Salt", recipe = "Refined Deeprock Salt", output = 15409,
     words = { "deeprock salt", "refined salt", "salt shaker", "salt" } },
-  { key = "irongold", label = "Iron to Gold", recipe = "Transmute: Iron to Gold", output = 3577, words = { "iron to gold" } },
-  { key = "mithriltrue", label = "Mithril to Truesilver", recipe = "Transmute: Mithril to Truesilver", output = 6037,
+  { key = "irongold", prof = "alchemy", label = "Iron to Gold", recipe = "Transmute: Iron to Gold", output = 3577, words = { "iron to gold" } },
+  { key = "mithriltrue", prof = "alchemy", label = "Mithril to Truesilver", recipe = "Transmute: Mithril to Truesilver", output = 6037,
     words = { "mithril to truesilver", "truesilver transmute" } },
 }
 -- The essence each one makes (Essence of Fire, Earth, Water, Air, Undeath; Living Essence).
@@ -25,7 +25,7 @@ local ESSENCE = { Fire = 7078, Earth = 7076, Water = 7080, Air = 7082, Undeath =
 for _, pair in ipairs({ { "Air", "Fire" }, { "Fire", "Earth" }, { "Earth", "Water" }, { "Water", "Air" },
   { "Undeath", "Water" }, { "Water", "Undeath" }, { "Life", "Earth" }, { "Earth", "Life" } }) do
   local a, b = pair[1], pair[2]
-  table.insert(Catalog.COOLDOWNS, { key = (a .. b):lower(), label = a .. " to " .. b, output = ESSENCE[b],
+  table.insert(Catalog.COOLDOWNS, { key = (a .. b):lower(), prof = "alchemy", label = a .. " to " .. b, output = ESSENCE[b],
     recipe = "Transmute: " .. a .. " to " .. b, words = { (a .. " to " .. b):lower() } })
 end
 

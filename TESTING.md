@@ -50,6 +50,7 @@ tag: **[beta]** rows must pass before a CurseForge Beta, **[release]** rows befo
 - 2.3.2.4 [beta] The market window lists recipes, spells and professions by their game names with icons ("Transmute: Arcanite", "Portal: Undercity", "Conjure Water"); the header says what a recipe makes.
 - 2.3.2.6 [beta] The graph draws lines (gold market price, green WTB, red WTS) with a dot per period that has data; the mats buttons read "Buyer's mats" and "Seller's mats" with a tooltip.
 - 2.3.2.7 [beta] Tick "Only what this character can do": only your cooldowns, recipes, class spells and professions stay; it's still ticked after `/reload`; on another character the list changes to theirs.
+- 2.3.2.8 [beta] The market list is grouped under profession headers (then Mage or Rogue); a general ask reads "Blacksmithing (general)" with "N asks" instead of a price, and its detail calls the tip a rough guide.
 - 2.3.2.5 [release] After an evening in Trade: no plain item sales ("WTS [some gear] 50g") show in the market window; crafting asks do.
 - 2.3.2.3 [backlog] A card for "LF arcanite bar 50g, no mats" says "offers 50g with your mats" and compares it with the seller's-mats market, not the tip.
 - 2.3.3 [beta] `/opp share` says "send to Friends and guild, accept from Friends and guild"; the settings page has a Market sharing section with both dropdowns, and a change there shows in `/opp share`.
