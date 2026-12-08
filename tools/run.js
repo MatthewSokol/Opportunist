@@ -58,7 +58,7 @@ function check() {
   // A bare | in chat text is a WoW escape: a literal bar must be written ||.
   for (const f of walk(ADDON, (p) => p.endsWith(".lua") && !p.includes("Tests"))) {
     fs.readFileSync(f, "utf8").split(/\r?\n/).forEach((line, i) => {
-      if (!/(Print|Log|AddLine|AddMessage)\(/.test(line) || /pipes:ok/.test(line)) return;
+      if (!/(Print|Log|AddLine|AddMessage|AddCommand)\(/.test(line) || /pipes:ok/.test(line)) return;
       for (const str of line.match(/"(?:[^"\\]|\\.)*"/g) || []) {
         const bare = str.replace(/\|\|/g, "").replace(/\|c[0-9a-fA-F]{8}|\|r|\|T[^|]*\|t|\|H[^|]*\|h|\|h|\|n/g, "");
         if (bare.includes("|")) { ok = false; console.log("FAIL  bare | in chat text: " + path.relative(ROOT, f) + ":" + (i + 1)); }

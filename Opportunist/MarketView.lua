@@ -51,3 +51,47 @@ ns.AddCommand("forget", function(arg)
   ns.DB().market = {}
   ns.Print("Market data cleared.")
 end, "/opp forget market - clear the market data")
+
+-- Minimum tips: per category, and per item overrides. "suggest" takes the market's suggestion.
+local CATEGORIES = { cd = "Cooldowns", craft = "Crafts", generic = "Plain profession asks", water = "Water", ports = "Portals", lockpick = "Lockpicking" }
+local function Amount(word)
+  if word == "clear" or word == "suggest" then return word end
+  local c = ns.Parse.Money(" " .. word .. " ")
+  if not c and tonumber(word) then c = tonumber(word) * 10000 end
+  return c
+end
+
+local function ListTips()
+  local db = ns.DB()
+  ns.Print("minimum tips. Change one with /opp tip <cd, craft, water, ports, lockpick or an item> <amount, suggest or clear>:")
+  for cat, label in pairs(CATEGORIES) do DEFAULT_CHAT_FRAME:AddMessage(("  %s (%s): %s"):format(label, cat, ns.Money(db.minTip[cat] or 0))) end
+  for key, c in pairs(db.tipOverrides) do
+    DEFAULT_CHAT_FRAME:AddMessage(("  %s: %s; market %s"):format(Catalog.Label(key, ns.CharDB().recipes), ns.Money(c), ns.MarketText(ns.MarketStats(key))))
+  end
+end
+
+ns.AddCommand("tip", function(arg)
+  local thing, word = (arg or ""):match("^(.-)%s*(%S+)$")
+  if not word or word == "" then ListTips(); return end
+  local amount = Amount(word:lower())
+  if not amount then ns.Print("Give an amount (2g, 50s), suggest or clear: /opp tip arcanite 3g"); return end
+  local db = ns.DB()
+  thing = (thing or ""):lower()
+  if CATEGORIES[thing] then
+    if amount == "clear" then amount = 0 end
+    if amount == "suggest" then ns.Print("suggest works for one item: /opp tip arcanite suggest"); return end
+    db.minTip[thing] = amount
+    ns.Print("Minimum tip for %s: %s.", CATEGORIES[thing]:lower(), ns.Money(amount))
+    return
+  end
+  local p = ns.Parse.Message(thing)
+  local m = ns.Match.Find(p, ns.Known())[1]
+  if not m then ns.Print("I don't know \"%s\". Try a cooldown (arcanite), a recipe name, water or port to uc.", thing); return end
+  if amount == "clear" then db.tipOverrides[m.key] = nil; ns.Print("%s uses its category minimum again.", m.label); return end
+  if amount == "suggest" then
+    amount = ns.Market.Suggest(ns.MarketStats(m.key))
+    if not amount then ns.Print("Not enough market data for %s yet.", m.label); return end
+  end
+  db.tipOverrides[m.key] = amount
+  ns.Print("Minimum tip for %s: %s (market %s).", m.label, ns.Money(amount), ns.MarketText(ns.MarketStats(m.key)))
+end, "/opp tip [thing] [amount, suggest or clear] - minimum tips, per category or per item")

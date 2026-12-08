@@ -13,6 +13,9 @@ Core\Catalog.lua
 Core\Parse.lua
 Core\Match.lua
 Core\Market.lua
+Core\Rules.lua
 Opportunist.lua
 Journal.lua
+Recipes.lua
+Conditions.lua
 MarketView.lua

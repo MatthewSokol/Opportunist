@@ -88,7 +88,7 @@ ns.AddCommand("help", function()
 end)
 ns.AddCommand("log", function(arg)
     if arg == "" then ns.Print("Chat logging is %s. /opp log off, basic or verbose.", db.log) else ns.SetLog(arg) end
-end, "/opp log off|basic|verbose - chat logging")
+end, "/opp log off, basic or verbose - chat logging")
 ns.AddCommand("on", function() db.enabled = true; ns.Print("Watching for opportunities.") end, "/opp on, /opp off - start or stop watching")
 ns.AddCommand("off", function() db.enabled = false; ns.Print("Stopped watching. /opp on to start again.") end)
 

@@ -1,0 +1,115 @@
+-- How out of your way a request is, and whether you can do it right now: in a city, how close the
+-- player is, solo (a customer grouping with you for a moment doesn't count), not busy, cooldown ready.
+local _, ns = ...
+local Rules = ns.Rules
+
+for k, v in pairs(Rules.DEFAULTS) do ns.DEFAULTS[k] = v end
+ns.DEFAULTS.customerGrace = 900 -- seconds a customer stays a customer (grouping or trading with you)
+ns.DEFAULTS.requireRune = true  -- portals need a Rune of Portals in your bags
+
+local CITIES = { ["Orgrimmar"] = true, ["Undercity"] = true, ["Thunder Bluff"] = true, ["Stormwind City"] = true,
+  ["Stormwind"] = true, ["Ironforge"] = true, ["Darnassus"] = true }
+local RUNE_OF_PORTALS, THIEVES_TOOLS, PICK_LOCK = 17032, 5060, 1804
+
+function ns.InCity()
+  local zone = GetRealZoneText and GetRealZoneText() or GetZoneText()
+  return CITIES[zone] or false, zone
+end
+
+-- "Bob", "Bob Smith" (Forever surnames) and "Bob-Realm" all compare as "bob".
+function ns.FirstName(name)
+  return type(name) == "string" and (name:match("^([^%s%-]+)") or name):lower() or ""
+end
+
+-- Customers: players you've whispered, who whispered you, or who traded with you, for a while.
+local customers = {}
+function ns.NoteCustomer(name) if name and name ~= "" then customers[ns.FirstName(name)] = GetTime() end end
+function ns.IsCustomer(name)
+  local t = customers[ns.FirstName(name)]
+  return t ~= nil and GetTime() - t <= (ns.DB().customerGrace or 900)
+end
+
+-- Solo, or grouped only with customers.
+function ns.Solo()
+  if not IsInGroup() then return true end
+  if IsInRaid() then return false end
+  for i = 1, GetNumSubgroupMembers() do
+    local name = UnitName("party" .. i)
+    if name and not ns.IsCustomer(name) then return false end
+  end
+  return true
+end
+
+-- A reason you can't stop for a customer right now, or nil.
+function ns.Busy()
+  if InCombatLockdown() then return "in combat" end
+  if UnitIsDeadOrGhost("player") then return "dead" end
+  local inInstance = IsInInstance()
+  if inInstance then return "in an instance" end
+end
+
+-- How close: you can see them (their GUID has a unit), they said it (say), same zone (General, yell,
+-- whisper), any city's Trade, or further.
+function ns.Tier(event, channel, guid)
+  if guid and UnitTokenFromGUID then
+    local ok, unit = pcall(UnitTokenFromGUID, guid)
+    if ok and unit then return "nearby" end
+  end
+  if event == "CHAT_MSG_SAY" then return "nearby" end
+  if event == "CHAT_MSG_YELL" or event == "CHAT_MSG_WHISPER" then return "zone" end
+  if event == "CHAT_MSG_CHANNEL" then
+    local c = (channel or ""):lower()
+    if c:find("trade") then return "trade" end
+    if c:find("general") or c:find("localdefense") then return "zone" end
+  end
+  return "world"
+end
+
+local function Known(id) return (IsPlayerSpell and IsPlayerSpell(id)) or (IsSpellKnown and IsSpellKnown(id)) end
+
+local function CooldownLeft(recipeID)
+  local start, duration
+  local C_Spell = rawget(_G, "C_Spell")
+  if C_Spell and C_Spell.GetSpellCooldown then
+    local cd = C_Spell.GetSpellCooldown(recipeID)
+    if type(cd) == "table" then start, duration = cd.startTime, cd.duration end
+  elseif GetSpellCooldown then
+    start, duration = GetSpellCooldown(recipeID)
+  end
+  local left = (start and duration and duration > 2) and (start + duration - GetTime()) or 0
+  local saved = ns.CharDB().cdReady[recipeID]
+  if saved then left = math.max(left, saved - time()) end
+  return left > 0 and left or 0
+end
+
+local function Hours(s) return s >= 3600 and ("%dh"):format(math.ceil(s / 3600)) or ("%dm"):format(math.ceil(s / 60)) end
+
+-- Can you do this match right now? true, or false and why.
+function ns.Ready(m)
+  if (m.kind == "cd" or m.kind == "craft") and m.recipeID then
+    local left = CooldownLeft(m.recipeID)
+    if left > 0 then return false, "on cooldown (" .. Hours(left) .. " left)" end
+    return true
+  end
+  if m.service == "ports" then
+    if m.spell and not Known(m.spell) then return false, "you don't know that portal" end
+    if ns.DB().requireRune and GetItemCount(RUNE_OF_PORTALS) == 0 then return false, "no Rune of Portals" end
+    local _, zone = ns.InCity()
+    if zone and ns.Catalog.Label(m.key):find(zone, 1, true) then return false, "they're already here" end
+    return true
+  end
+  if m.service == "lockpick" then
+    if not Known(PICK_LOCK) then return false, "you don't know Pick Lock" end
+    if GetItemCount(THIEVES_TOOLS) == 0 then return false, "no Thieves' Tools" end
+    return true
+  end
+  return true -- water (a mage can always conjure), a plain profession ask
+end
+
+local f = CreateFrame("Frame")
+f:SetScript("OnEvent", function(_, event, a1, a2)
+  if ns.IsSecret(a1, a2) then return end
+  if event == "CHAT_MSG_WHISPER_INFORM" then ns.NoteCustomer(a2)
+  elseif event == "TRADE_SHOW" then ns.NoteCustomer(UnitName("NPC")) end
+end)
+ns.RegisterEvents(f, { "CHAT_MSG_WHISPER_INFORM", "TRADE_SHOW" })
