@@ -47,6 +47,8 @@ tag: **[beta]** rows must pass before a CurseForge Beta, **[release]** rows befo
 - 2.3.2 [beta] In the window: pick a service; its icon shows (hover: tooltip, shift-click: link in chat), with market price, buyers (WTB), sellers (WTS), range and a suggested minimum. The 24h, 7d, 30d and 1y buttons change the graph (gold bars, green and red ticks).
 - 2.3.2.1 [beta] "Buyer brings mats" and "Seller brings mats" switch the numbers; the line under the stats shows the other one. Search and "Sort: biggest moves" work; `/opp market trend` opens it sorted by moves.
 - 2.3.2.2 [release] After an evening in a city: a cooldown with both WTB and WTS seen shows a market price between the two, and WTS bars like "WTS arcanite 55g" land under Seller brings mats.
+- 2.3.2.4 [beta] The market window lists recipes, spells and professions by their game names with icons ("Transmute: Arcanite", "Portal: Undercity", "Conjure Water"); the header says what a recipe makes.
+- 2.3.2.5 [release] After an evening in Trade: no plain item sales ("WTS [some gear] 50g") show in the market window; crafting asks do.
 - 2.3.2.3 [backlog] A card for "LF arcanite bar 50g, no mats" says "offers 50g with your mats" and compares it with the seller's-mats market, not the tip.
 - 2.3.3 [beta] `/opp share` says "send to Friends and guild, accept from Friends and guild"; the settings page has a Market sharing section with both dropdowns, and a change there shows in `/opp share`.
 - 2.3.4 [beta] Log another character on the same account: `/opp market` shows the first character's observations.

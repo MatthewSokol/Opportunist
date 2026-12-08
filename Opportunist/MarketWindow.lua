@@ -13,8 +13,7 @@ local MATS = {
   price = { "Seller brings mats", "A full price: the crafter supplies the materials." },
 }
 local SERVICE_MODES = { tip = { "Tip", "What people tip for it." }, price = { "Set price", "What people charge or pay outright." } }
-local KIND_TEXT = { cd = "Profession cooldown", craft = "Craft", item = "Item", port = "Mage portal", svc = "Class service", prof = "Profession work" }
-local SPELLS = { water = 10140, lockpick = 1804 } -- Conjure Water, Pick Lock
+local KIND_TEXT = { cd = "Profession cooldown", craft = "Profession recipe", item = "Crafted item", port = "Mage portal", svc = "Class skill", prof = "Any work in this profession" }
 local ROWS, GRAPH_W, GRAPH_H = 15, 430, 150
 local GOLD, GREEN, RED = { 1, 0.82, 0 }, { 0.3, 0.9, 0.3 }, { 1, 0.35, 0.35 }
 
@@ -24,45 +23,83 @@ local win, rows, list, ui = nil, {}, {}, {}
 local function Now() return time() end
 local function Api(name) return rawget(_G, name) end
 
--- What a key is: { item = id } or { spell = id }, for the icon, the tooltip and the link.
+-- What a key really is, by its game name: the recipe (a spell, with what it makes), the class spell, the
+-- profession, or the item. { name, spell, item, recipe = true when spell is a profession recipe }.
+local function SpellName(id)
+  local CS = Api("C_Spell")
+  local name = CS and CS.GetSpellName and CS.GetSpellName(id)
+  if not name and Api("GetSpellInfo") then name = GetSpellInfo(id) end
+  return name
+end
+local function ItemName(id)
+  local name = Api("GetItemInfo") and GetItemInfo(id)
+  if not name then
+    local CI = Api("C_Item")
+    if CI and CI.RequestLoadItemDataByID then CI.RequestLoadItemDataByID(id) end
+  end
+  return name
+end
+
 local function Thing(key)
   local kind, id = key:match("^(%a+):(.+)$")
-  if kind == "cd" then local c = Catalog.Cooldown(id); return { item = c and c.output } end
-  if kind == "item" then return { item = tonumber(id) } end
-  if kind == "craft" then
-    local r = ns.CharDB().recipes[tonumber(id)]
-    return { item = r and r.output }
+  local recipes = ns.CharDB().recipes
+  if kind == "cd" then
+    local c = Catalog.Cooldown(id) or {}
+    for rid, r in pairs(recipes) do
+      if r.cd == id then return { name = r.name, spell = rid, item = r.output or c.output, recipe = true } end
+    end
+    return { name = c.recipe or id, item = c.output, recipe = true }
   end
-  if kind == "port" then for _, p in ipairs(Catalog.PORTALS) do if p.key == id then return { spell = p.spell } end end end
-  if kind == "svc" then return { spell = SPELLS[id] } end
-  return {}
+  if kind == "craft" then
+    local r = recipes[tonumber(id)]
+    return { name = r and r.name or SpellName(tonumber(id)) or ("Recipe " .. id), spell = tonumber(id), item = r and r.output, recipe = true }
+  end
+  if kind == "item" then return { name = ItemName(tonumber(id)) or ("Item " .. id), item = tonumber(id) } end
+  if kind == "port" then
+    for _, p in ipairs(Catalog.PORTALS) do
+      if p.key == id then return { name = SpellName(p.spell) or ("Portal: " .. p.label), spell = p.spell } end
+    end
+  end
+  if kind == "svc" then
+    local s = Catalog.SERVICES[id] or {}
+    return { name = (s.spell and SpellName(s.spell)) or s.name or id, spell = s.spell }
+  end
+  if kind == "prof" then
+    for _, p in ipairs(Catalog.PROFESSIONS) do
+      if p.key == id then return { name = (SpellName(p.spell) or p.name) .. " (any)", spell = p.spell } end
+    end
+  end
+  return { name = key }
 end
 
+-- The item's icon when it makes one, else the spell's.
 local function Icon(t)
   local CI, CS = Api("C_Item"), Api("C_Spell")
+  local icon
   if t.item then
-    local icon = CI and CI.GetItemIconByID and CI.GetItemIconByID(t.item)
+    icon = CI and CI.GetItemIconByID and CI.GetItemIconByID(t.item)
     if not icon and Api("GetItemIcon") then icon = GetItemIcon(t.item) end
-    if icon then return icon end
-  elseif t.spell then
-    local icon = CS and CS.GetSpellTexture and CS.GetSpellTexture(t.spell)
-    if not icon and Api("GetSpellTexture") then icon = GetSpellTexture(t.spell) end
-    if icon then return icon end
   end
-  return "Interface\\Icons\\INV_Misc_QuestionMark"
+  if not icon and t.spell then
+    icon = CS and CS.GetSpellTexture and CS.GetSpellTexture(t.spell)
+    if not icon and Api("GetSpellTexture") then icon = GetSpellTexture(t.spell) end
+  end
+  return icon or "Interface\\Icons\\INV_Misc_QuestionMark"
 end
 
+local function ItemLink(id)
+  local _, link = Api("GetItemInfo") and GetItemInfo(id)
+  return link
+end
+local function SpellLink(id)
+  local CS = Api("C_Spell")
+  if CS and CS.GetSpellLink then return CS.GetSpellLink(id) end
+  if Api("GetSpellLink") then return GetSpellLink(id) end
+end
+
+-- The link for chat: the recipe or spell, else the item.
 local function Link(t)
-  if t.item and Api("GetItemInfo") then
-    local _, link = GetItemInfo(t.item)
-    if link then return link end
-    local CI = Api("C_Item")
-    if CI and CI.RequestLoadItemDataByID then CI.RequestLoadItemDataByID(t.item) end
-  elseif t.spell then
-    local CS = Api("C_Spell")
-    if CS and CS.GetSpellLink then return CS.GetSpellLink(t.spell) end
-    if Api("GetSpellLink") then return GetSpellLink(t.spell) end
-  end
+  return (t.spell and SpellLink(t.spell)) or (t.item and ItemLink(t.item))
 end
 
 local function IsService(key) return key:find("^port:") or key:find("^svc:") end
@@ -101,11 +138,13 @@ local function BuildList()
   local recipes, now = ns.CharDB().recipes, Now()
   list = {}
   for _, row in ipairs(Market.Keys(ns.DB().market, now, period.secs)) do
-    local label = Catalog.Label(row.key, recipes)
-    if state.filter == "" or label:lower():find(state.filter, 1, true) or row.key:find(state.filter, 1, true) then
+    local thing = Thing(row.key)
+    local label = thing.name
+    local f = state.filter
+    if f == "" or label:lower():find(f, 1, true) or Catalog.Label(row.key, recipes):lower():find(f, 1, true) or row.key:find(f, 1, true) then
       local mode = (row.stats and row.stats.n or 0) >= (row.full and row.full.n or 0) and "tip" or "price"
       local _, change = Market.Trend(ns.DB().market, row.key, mode, now, period.secs)
-      list[#list + 1] = { key = row.key, label = label, mode = mode, stats = mode == "tip" and row.stats or row.full, n = row.n, change = change }
+      list[#list + 1] = { key = row.key, label = label, thing = thing, mode = mode, stats = mode == "tip" and row.stats or row.full, n = row.n, change = change }
     end
   end
   if state.sort == "moves" then
@@ -122,6 +161,7 @@ local function ShowList()
     if item then
       r.key = item.key
       r.name:SetText(item.label)
+      r.icon:SetTexture(Icon(item.thing))
       r.price:SetText(item.stats and item.stats.price and ns.Money(item.stats.price) or "")
       r.sel:SetShown(item.key == state.key)
       r:Show()
@@ -177,9 +217,11 @@ local function ShowDetail()
   local thing = Thing(key)
   ui.icon.tex:SetTexture(Icon(thing))
   ui.icon.thing = thing
-  ui.name:SetText(Link(thing) or Catalog.Label(key, ns.CharDB().recipes))
+  ui.name:SetText(thing.name)
   local kind = key:match("^(%a+):")
-  ui.kind:SetText((KIND_TEXT[kind] or "") .. ((thing.item or thing.spell) and ". Shift-click the icon to link it in chat." or ""))
+  local makes = thing.recipe and thing.item and (ItemLink(thing.item) or ItemName(thing.item))
+  ui.kind:SetText((KIND_TEXT[kind] or "") .. (makes and (", makes " .. makes) or "") ..
+    ((thing.item or thing.spell) and ". Shift-click the icon to link it." or ""))
   for i, b in ipairs(ui.periodBtns) do b:SetEnabled(i ~= state.period) end
   local mode = state.mode or "tip"
   for m, b in pairs(ui.modeBtns) do b:SetText(ModeLabel(key, m)[1]); b:SetEnabled(m ~= mode) end
@@ -240,7 +282,8 @@ local function Build()
     r:SetSize(220, 22); r:SetPoint("TOPLEFT", 12, -82 - (i - 1) * 23)
     r.sel = Tex(r, "BACKGROUND", GOLD, 0.2); r.sel:SetAllPoints(); r.sel:Hide()
     local hl = Tex(r, "HIGHLIGHT", { 1, 1, 1 }, 0.08); hl:SetAllPoints()
-    r.name = Text(r, "GameFontHighlightSmall", 4, -5, 140)
+    r.icon = r:CreateTexture(nil, "ARTWORK"); r.icon:SetSize(18, 18); r.icon:SetPoint("LEFT", 2, 0)
+    r.name = Text(r, "GameFontHighlightSmall", 24, -5, 130)
     r.price = r:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall"); r.price:SetPoint("TOPRIGHT", -4, -5)
     r:SetScript("OnClick", function(self) if self.key then Pick(self.key) end end)
     rows[i] = r
@@ -305,6 +348,14 @@ local function Build()
   legend:SetText("|cffffd100bar: market price|r   |cff4ce64cgreen: buyers bid (WTB)|r   |cffff5959red: sellers ask (WTS)|r")
 
   win:SetScript("OnShow", Refresh)
+  -- Item names arrive from the server a moment after they're first asked for.
+  local pending = false
+  win:SetScript("OnEvent", function()
+    if pending or not win:IsShown() then return end
+    pending = true
+    C_Timer.After(0.3, function() pending = false; Refresh() end)
+  end)
+  ns.RegisterEvents(win, { "GET_ITEM_INFO_RECEIVED" })
 end
 
 -- Open the window. `filter` searches the list; `sort` is "seen" or "moves".

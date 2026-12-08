@@ -45,6 +45,11 @@ if SCENARIO == "market" then
   local state, list, ui = NS.MarketWindowState()
   EXPECT("the window lists arcanite", list[1] and list[1].key == "cd:arcanite", list[1] and list[1].key)
   EXPECT("first row picked", state.key == "cd:arcanite")
+  EXPECT("listed by its recipe name", list[1].label == "Transmute: Arcanite", list[1].label)
+  EXPECT("header names the recipe", ui.name:GetText() == "Transmute: Arcanite", ui.name:GetText())
+  local robe
+  for _, it in ipairs(list) do if it.key == "item:14140" then robe = it end end
+  EXPECT("a crafted item asked for by link is listed", robe ~= nil)
   local stats = ui.stats:GetText()
   EXPECT("shows the market price", stats:find("Market price", 1, true) ~= nil, stats)
   EXPECT("shows buyers and sellers", stats:find("Buyers (WTB):|r 4g typical, 3 seen", 1, true) and stats:find("Sellers (WTS):|r 6g", 1, true), stats)

@@ -42,20 +42,20 @@ Catalog.PORT_WORDS = { "port", "ports", "portal", "portals", "tp" }
 
 -- Class services: `class` is the class that can do it.
 Catalog.SERVICES = {
-  water = { label = "Mage water", class = "MAGE", words = { "water", "mage water", "conjured water", "wata" } },
-  lockpick = { label = "Lockpicking", class = "ROGUE",
+  water = { label = "Mage water", class = "MAGE", spell = 10140, name = "Conjure Water", words = { "water", "mage water", "conjured water", "wata" } },
+  lockpick = { label = "Lockpicking", class = "ROGUE", spell = 1804, name = "Pick Lock",
     words = { "lockpick", "lockpicking", "lock pick", "lock picking", "pick lock", "pick a lock", "lockbox", "lockboxes",
       "lock box", "open box", "open a box", "open my box", "unlock" } },
 }
 
 -- "LF enchanter" with nothing more specific: a request for anyone with that profession.
 Catalog.PROFESSIONS = {
-  { key = "alchemy", label = "Alchemist", words = { "alchemist", "alch", "alchy" } },
-  { key = "enchanting", label = "Enchanter", words = { "enchanter", "enchanters", "ench" } },
-  { key = "tailoring", label = "Tailor", words = { "tailor", "tailors" } },
-  { key = "blacksmithing", label = "Blacksmith", words = { "blacksmith", "bs" } },
-  { key = "leatherworking", label = "Leatherworker", words = { "leatherworker", "lw" } },
-  { key = "engineering", label = "Engineer", words = { "engineer", "engi", "engy" } },
+  { key = "alchemy", name = "Alchemy", spell = 2259, label = "Alchemist", words = { "alchemist", "alch", "alchy" } },
+  { key = "enchanting", name = "Enchanting", spell = 7411, label = "Enchanter", words = { "enchanter", "enchanters", "ench" } },
+  { key = "tailoring", name = "Tailoring", spell = 3908, label = "Tailor", words = { "tailor", "tailors" } },
+  { key = "blacksmithing", name = "Blacksmithing", spell = 2018, label = "Blacksmith", words = { "blacksmith", "bs" } },
+  { key = "leatherworking", name = "Leatherworking", spell = 2108, label = "Leatherworker", words = { "leatherworker", "lw" } },
+  { key = "engineering", name = "Engineering", spell = 4036, label = "Engineer", words = { "engineer", "engi", "engy" } },
 }
 
 -- The cooldown entry for a recipe name, or nil.
