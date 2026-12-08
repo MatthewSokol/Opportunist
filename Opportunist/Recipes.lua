@@ -8,12 +8,30 @@ ns.CHAR_DEFAULTS.recipes = {}  -- [recipeID] = { name, output, prof, cd }
 ns.CHAR_DEFAULTS.profs = {}    -- [profession key] = true
 ns.CHAR_DEFAULTS.cdReady = {}  -- [recipeID] = time() when its cooldown ends, as last seen in the window
 
-local function ProfessionKey()
-  if not (TS and TS.GetTradeSkillLine) then return nil end
-  local ok, _, name = pcall(TS.GetTradeSkillLine)
-  return ok and type(name) == "string" and name ~= "" and name:lower() or nil
+-- The open profession's name, lowercased ("alchemy"). Clients differ: the modern info tables first, then
+-- GetTradeSkillLine, whose name is the first string it returns (Forever returns it before the skill rank).
+local function FirstString(ok, ...)
+  if not ok then return nil end
+  for i = 1, select("#", ...) do
+    local v = select(i, ...)
+    if type(v) == "string" and v ~= "" then return v end
+  end
 end
+local function ProfessionKey()
+  for _, fn in ipairs({ "GetBaseProfessionInfo", "GetChildProfessionInfo" }) do
+    if TS and TS[fn] then
+      local ok, info = pcall(TS[fn])
+      local name = ok and type(info) == "table" and (info.parentProfessionName or info.professionName)
+      if type(name) == "string" and name ~= "" then return name:lower() end
+    end
+  end
+  local line = (TS and TS.GetTradeSkillLine) or rawget(_G, "GetTradeSkillLine")
+  local name = line and FirstString(pcall(line))
+  return name and name:lower() or nil
+end
+ns.ProfessionKey = ProfessionKey
 
+local lastScan
 local function Scan()
   if not (TS and TS.GetAllRecipeIDs and TS.GetRecipeInfo) then return end
   if TS.IsTradeSkillLinked and TS.IsTradeSkillLinked() then return end -- someone else's profession
@@ -39,8 +57,13 @@ local function Scan()
     cdb.profs[prof] = true
     for id, r in pairs(cdb.recipes) do if r.prof == prof and not seen[id] then cdb.recipes[id] = nil end end -- unlearned
   end
-  ns.Log("verbose", "read %d recipes (%s)", count, prof or "?")
-  ns.Journal("recipes-read", true, count .. " " .. (prof or "?"))
+  -- The list updates every few seconds while the window is open: report a scan only when it changed.
+  local sig = (prof or "?") .. count
+  if sig ~= lastScan then
+    lastScan = sig
+    ns.Log("verbose", "read %d recipes (%s)", count, prof or "?")
+    ns.Journal("recipes-read", prof ~= nil, count .. " " .. (prof or "?"))
+  end
 end
 
 local pending = false

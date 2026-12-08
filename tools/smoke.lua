@@ -45,8 +45,18 @@ if SCENARIO == "conditions" then
   STUB.recipeIDs = { 17187, 3452 }
   STUB.recipes = { [17187] = { name = "Transmute: Arcanite", output = 12360 }, [3452] = { name = "Mighty Troll's Blood Potion", output = 3826 } }
   STUB.recipeCD = { [17187] = 3600 }
-  C_TradeSkillUI.GetTradeSkillLine = function() return 171, "Alchemy" end
+  C_TradeSkillUI.GetTradeSkillLine = function() return "Alchemy", 120, 150 end -- Forever: name first, then rank
   FIRE("TRADE_SKILL_SHOW"); TICK(1)
+  FIRE("TRADE_SKILL_LIST_UPDATE"); TICK(1); FIRE("TRADE_SKILL_LIST_UPDATE"); TICK(1)
+  local scans = 0
+  for _, e in ipairs(OpportunistDB.journal) do if e.step == "recipes-read" then scans = scans + 1 end end
+  EXPECT("an unchanged rescan isn't journaled again", scans == 1, scans)
+  C_TradeSkillUI.GetTradeSkillLine = nil
+  C_TradeSkillUI.GetBaseProfessionInfo = function() return { professionName = "Tailoring" } end
+  EXPECT("modern profession info", NS.ProfessionKey() == "tailoring")
+  C_TradeSkillUI.GetBaseProfessionInfo = nil
+  C_TradeSkillUI.GetTradeSkillLine = function() return 171, "Alchemy" end
+  EXPECT("skill line id before the name", NS.ProfessionKey() == "alchemy")
   local r = OpportunistCharDB.recipes[17187]
   EXPECT("arcanite recipe read as a cooldown", r and r.cd == "arcanite" and r.prof == "alchemy")
   EXPECT("profession noted", OpportunistCharDB.profs.alchemy == true)
