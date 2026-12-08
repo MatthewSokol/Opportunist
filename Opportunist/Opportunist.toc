@@ -12,5 +12,7 @@
 Core\Catalog.lua
 Core\Parse.lua
 Core\Match.lua
+Core\Market.lua
 Opportunist.lua
 Journal.lua
+MarketView.lua
