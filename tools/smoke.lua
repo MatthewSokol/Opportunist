@@ -1,5 +1,5 @@
 -- Drives the addon in tools/run.js's stubbed WoW (tools/wowstub.lua). One run per scenario below.
--- scenarios: basic market conditions
+-- scenarios: basic market conditions react
 FIRE("ADDON_LOADED", "Opportunist")
 FIRE("PLAYER_LOGIN")
 FIRE("PLAYER_ENTERING_WORLD")
@@ -84,4 +84,58 @@ if SCENARIO == "conditions" then
   SLASH("tip arcanite 5g"); EXPECT("/opp tip arcanite 5g", OpportunistDB.tipOverrides["cd:arcanite"] == 50000)
   SLASH("tip arcanite clear"); EXPECT("/opp tip arcanite clear", OpportunistDB.tipOverrides["cd:arcanite"] == nil)
   SLASH("tip arcanite suggest"); SLASH("tip"); SLASH("tip nonsense 2g")
+end
+
+if SCENARIO == "react" then
+  OpportunistCharDB.recipes[17187] = { name = "Transmute: Arcanite", output = 12360, prof = "alchemy", cd = "arcanite" }
+  STUB.class = "WARRIOR"
+  -- a market: three asks around 4g
+  local function chat(msg, who, channel, guid, event)
+    return NS.HandleMessage(event or "CHAT_MSG_CHANNEL", msg, who, channel or "Trade - City", guid)
+  end
+  chat("LF arcanite 3g tip", "Ann"); chat("LF arcanite 4g tip", "Bo"); chat("LF arcanite 5g tip", "Cy")
+  EXPECT("market built from Trade", NS.MarketStats("cd:arcanite").median == 40000)
+  EXPECT("the first ask had no market to judge by", NS.CardsShown()[3].decision.band == "unknown")
+  EXPECT("asks became cards", #NS.CardsShown() == 3, #NS.CardsShown())
+  EXPECT("nothing sent without a click", #STUB.sent == 0)
+  NS.DismissCard(NS.CardsShown()[1]); NS.DismissCard(NS.CardsShown()[1]); NS.DismissCard(NS.CardsShown()[1])
+  -- the user's rule: over market, solo, nearby -> sends by itself (once auto-send is on and they're present)
+  OpportunistDB.auto.enabled = true
+  STUB.cursor = { 5, 5 }; TICK(1)
+  STUB.visible = { gNear = "nameplate1" }
+  local opp = chat("LF arcanite transmute 6g tip", "Dee", "Trade - City", "gNear")
+  EXPECT("over market + nearby: auto", opp and opp.decision.action == "auto", opp and opp.decision.action)
+  EXPECT("auto whispered once", #STUB.sent == 1 and STUB.sent[1].to == "Dee", STUB.sent[1] and STUB.sent[1].msg)
+  EXPECT("card says it was sent", opp and opp.sentHow == "auto")
+  -- below market, nearby: card with how far below, Send button sends
+  local low = chat("LF arcanite 3g tip", "Eve", "Trade - City", "gNear")
+  EXPECT("below market: a card", low and low.decision.action == "popup" and low.decision.band == "below")
+  EXPECT("summary says how far below", low and low.summary:find("33%% below market %(4g 50s%)"), low and low.summary)
+  CLICK(OpportunistCard1.send, "Send")
+  EXPECT("Send whispers", #STUB.sent == 2 and STUB.sent[2].to == "Eve")
+  -- over market but far (Trade only): card, not auto
+  local far = chat("LF arcanite 7g tip", "Fay")
+  EXPECT("far: card, not sent", far and far.decision.action == "popup" and #STUB.sent == 2, far and far.summary)
+  EXPECT("says why not sent", far and far.summary:find("not close enough"), far and far.summary)
+  CLICK(OpportunistCard1.counter, "Counter (hidden but clickable in the stub)")
+  -- guards: away from the keyboard
+  STUB.time = STUB.time + 500
+  local away = chat("LF arcanite 8g tip", "Gus", "Trade - City", "gNear")
+  EXPECT("no input for a while: not sent", away and not away.sentHow and away.decision.autoWhy:find("no input"), away and away.decision.autoWhy)
+  STUB.cursor = { 9, 9 }; TICK(1); STUB.afk = true
+  local afk = chat("LF arcanite 8g tip", "Hal", "Trade - City", "gNear")
+  EXPECT("AFK: not sent", afk and afk.decision.autoWhy == "you're AFK", afk and afk.decision.autoWhy)
+  STUB.afk = false
+  EXPECT("the same ask twice is one card", chat("LF arcanite 8g tip", "Hal", "Trade - City", "gNear") == nil)
+  -- conditions
+  STUB.group = { "Stranger" }
+  EXPECT("grouped: nothing", chat("LF arcanite 8g tip", "Ivy") == nil)
+  STUB.group = {}
+  EXPECT("an ad is not an ask", chat("LFW arcanite transmutes 2g", "Jay") == nil)
+  EXPECT("muted player", (function() OpportunistDB.muted.kim = time() + 100; return chat("LF arcanite 8g", "Kim") == nil end)())
+  SLASH("why"); SLASH("test"); SLASH("test LF mooncloth")
+  SLASH("send"); SLASH("counter"); SLASH("dismiss")
+  Opportunist_SendNewest(); Opportunist_DismissNewest()
+  TICK(200)
+  EXPECT("old cards go", #NS.CardsShown() == 0, #NS.CardsShown())
 end

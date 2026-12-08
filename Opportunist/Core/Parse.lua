@@ -14,7 +14,8 @@ end
 function Parse.Has(text, phrase) return Parse.Find(text, phrase) ~= nil end
 
 local ASK = { "lf", "lfa", "looking for", "need", "needs", "needing", "wtb", "anyone", "any1", "who can", "can someone",
-  "can anyone", "can any", "somebody", "someone", "who has", "any chance", "pls", "please", "plz" }
+  "can anyone", "can any", "somebody", "someone", "who has", "any chance", "pls", "please", "plz", "can you", "could you",
+  "do you", "wtt" }
 local AD = { "lfw", "lf work", "wts", "selling", "can craft", "can make", "i can do", "i make", "i craft", "offering",
   "your mats", "ur mats", "yo mats", "my services", "tips appreciated", "free of charge" }
 local TIP = { "tip", "tips", "tipping", "tipped", "will pay", "pay", "paying", "fee", "reward", "for your time" }

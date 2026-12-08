@@ -49,7 +49,7 @@ function check() {
   }
   const listed = tocFiles().map((f) => f.replace(/\\/g, "/"));
   for (const f of listed) if (!fs.existsSync(path.join(ADDON, f))) { ok = false; console.log("FAIL  .toc lists a missing file: " + f); }
-  const shipped = walk(ADDON, (p) => /\.(lua|xml)$/.test(p) && !p.includes(path.sep + "Tests" + path.sep))
+  const shipped = walk(ADDON, (p) => /\.(lua|xml)$/.test(p) && !p.includes(path.sep + "Tests" + path.sep) && !p.endsWith("Bindings.xml"))
     .map((p) => path.relative(ADDON, p).split(path.sep).join("/"));
   for (const f of shipped) if (!listed.includes(f)) { ok = false; console.log("FAIL  not in the .toc (never loads): " + f); }
   if (!/^## Version: @project-version@$/m.test(fs.readFileSync(path.join(ADDON, "Opportunist.toc"), "utf8"))) {

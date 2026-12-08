@@ -1,0 +1,8 @@
+<Bindings>
+  <Binding name="OPPORTUNIST_SEND" header="OPPORTUNIST" category="ADDONS">
+    Opportunist_SendNewest()
+  </Binding>
+  <Binding name="OPPORTUNIST_DISMISS" category="ADDONS">
+    Opportunist_DismissNewest()
+  </Binding>
+</Bindings>

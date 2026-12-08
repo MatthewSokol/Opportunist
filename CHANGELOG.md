@@ -13,3 +13,7 @@ All notable changes to Opportunist. The format follows [Keep a Changelog](https:
 - **Only cooldowns:** a switch that ignores everything but profession cooldowns (Arcanite, Mooncloth, Cured Rugged Hide, salt, transmutes); water, portals and lockpicking keep their own switches.
 - **Minimum tips:** separate minimums for cooldowns, crafts, water, portals and lockpicking, plus per-item overrides. `/opp tip arcanite suggest` takes the market's suggestion.
 - **Your recipes:** read from each profession window when you open it, with their cooldowns. `/opp recipes` lists them.
+- **Opportunity cards:** a popup per request with who wants what, their offer against the market ("25% below market (4g)"), how close they are, and Send, Counter (below market: names the going rate), Edit, Mute and dismiss. Also as key bindings and `/opp send`, `/opp counter`, `/opp dismiss`. Every request is highlighted in chat too.
+- **Reactions per market band:** over, at, under market, no amount said, and under your minimum each get their own reaction: send by itself, card, chat line or ignore.
+- **Guarded auto-send** (off by default): sends by itself only when the rules say so, you're nearby and solo, not AFK, you've touched the mouse or keyboard in the last 2 minutes, at most once per customer an hour and 3 times per 10 minutes. Otherwise the card says why it didn't.
+- **`/opp test [message]`** runs a message through as if someone nearby said it, without sending anything; **`/opp why`** says what happened to the last few requests.

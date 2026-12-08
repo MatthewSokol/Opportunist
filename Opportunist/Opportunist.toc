@@ -19,3 +19,6 @@ Journal.lua
 Recipes.lua
 Conditions.lua
 MarketView.lua
+Send.lua
+Cards.lua
+Detect.lua
