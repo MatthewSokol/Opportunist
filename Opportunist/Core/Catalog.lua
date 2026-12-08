@@ -20,10 +20,12 @@ Catalog.COOLDOWNS = {
   { key = "mithriltrue", label = "Mithril to Truesilver", recipe = "Transmute: Mithril to Truesilver", output = 6037,
     words = { "mithril to truesilver", "truesilver transmute" } },
 }
+-- The essence each one makes (Essence of Fire, Earth, Water, Air, Undeath; Living Essence).
+local ESSENCE = { Fire = 7078, Earth = 7076, Water = 7080, Air = 7082, Undeath = 12808, Life = 12803 }
 for _, pair in ipairs({ { "Air", "Fire" }, { "Fire", "Earth" }, { "Earth", "Water" }, { "Water", "Air" },
   { "Undeath", "Water" }, { "Water", "Undeath" }, { "Life", "Earth" }, { "Earth", "Life" } }) do
   local a, b = pair[1], pair[2]
-  table.insert(Catalog.COOLDOWNS, { key = (a .. b):lower(), label = a .. " to " .. b,
+  table.insert(Catalog.COOLDOWNS, { key = (a .. b):lower(), label = a .. " to " .. b, output = ESSENCE[b],
     recipe = "Transmute: " .. a .. " to " .. b, words = { (a .. " to " .. b):lower() } })
 end
 

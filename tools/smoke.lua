@@ -33,9 +33,31 @@ if SCENARIO == "market" then
   local s = NS.MarketStats("cd:arcanite")
   EXPECT("median from three asks", s and s.median == 40000, s and s.median)
   SLASH("market"); SLASH("market arca"); SLASH("market zzz"); SLASH("market trend"); SLASH("market trend 1y"); SLASH("market trend 2w")
-  local listed = false
-  for _, l in ipairs(LOG) do if l:find("Arcanite transmute: 4g (3 seen", 1, true) then listed = true end end
-  EXPECT("/opp market lists it", listed)
+  EXPECT("/opp market opens the window", OpportunistMarketFrame and OpportunistMarketFrame:IsShown())
+  -- a seller's ad and a full-price WTB, kept apart from the tips
+  observe("WTS arcanite transmute 6g tip, your mats", "F")
+  observe("WTB arcanite bar 55g", "G")
+  SLASH("market")
+  local state, list, ui = NS.MarketWindowState()
+  EXPECT("the window lists arcanite", list[1] and list[1].key == "cd:arcanite", list[1] and list[1].key)
+  EXPECT("first row picked", state.key == "cd:arcanite")
+  local stats = ui.stats:GetText()
+  EXPECT("shows the market price", stats:find("Market price", 1, true) ~= nil, stats)
+  EXPECT("shows buyers and sellers", stats:find("Buyers (WTB):|r 4g typical, 3 seen", 1, true) and stats:find("Sellers (WTS):|r 6g", 1, true), stats)
+  EXPECT("shows the seller's mats price too", stats:find("Seller brings mats: 55g", 1, true) ~= nil, stats)
+  EXPECT("icon is the arcanite bar", ui.icon.thing and ui.icon.thing.item == 12360)
+  local bars = 0
+  for _, b in ipairs(ui.bars) do if b:IsShown() then bars = bars + 1 end end
+  EXPECT("graph draws a bar", bars >= 1, bars)
+  for i, b in ipairs(ui.periodBtns) do CLICK(b, "period " .. i) end
+  EXPECT("period buttons switch", state.period == 4)
+  CLICK(ui.modeBtns.price, "seller brings mats")
+  EXPECT("seller's mats view", state.mode == "price" and ui.stats:GetText():find("55g", 1, true) ~= nil, ui.stats:GetText())
+  CLICK(ui.sortBtn, "sort")
+  EXPECT("sort switches", state.sort == "moves")
+  CLICK(OpportunistMarketRow1, "row 1")
+  SLASH("market zzz")
+  EXPECT("a search with no match empties the list", #select(2, NS.MarketWindowState()) == 0)
   SLASH("forget market")
   EXPECT("/opp forget market clears", next(OpportunistDB.market) == nil)
 end

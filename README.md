@@ -26,8 +26,8 @@ For WoW Forever.
 - **Guarded auto-send** (off by default): sends by itself only when your rules say so, you're nearby and solo,
   you're not AFK, you've used the mouse or keyboard in the last 2 minutes, at most once per customer an hour and 3 times
   per 10 minutes. Otherwise the card says why it didn't.
-- **Market trends and sharing:** `/opp market` shows each service's median over 24 hours, 7 days, 30 days and a year,
-  with its change. All your characters share one market, and you can pool prices with friends, your guild or every
+- **Market window:** `/opp market` shows each service's price with the buyer's mats or the seller's, what buyers
+  bid (WTB) and sellers ask (WTS), and a graph over 24 hours, 7 days, 30 days or a year. All your characters share one market, and you can pool prices with friends, your guild or every
   Opportunist player (your choice; never the asker's name, never visible in chat).
 - **Minimum tips:** for cooldowns, crafts, water, portals and lockpicking, plus per-item overrides:
   `/opp tip arcanite 3g`, or `/opp tip arcanite suggest` for the market's suggestion.
@@ -50,8 +50,8 @@ For WoW Forever.
 | `/opp` | Settings |
 | `/opp help` | Every command |
 | `/opp send`, `/opp counter`, `/opp dismiss` | Answer the newest card |
-| `/opp market [word]` | Tips seen in chat, with trends and suggested minimums |
-| `/opp market trend [24h, 7d, 30d or 1y]` | Biggest movers |
+| `/opp market [word]` | The market window: prices with buyer's or seller's mats, WTB and WTS, a graph |
+| `/opp market trend` | The market window, biggest moves first |
 | `/opp share [send to] [accept from]` | Market sharing: off, friends, guild, friendsguild or everyone |
 | `/opp tip [thing] [amount, suggest or clear]` | Minimum tips |
 | `/opp recipes` | What this character can do |

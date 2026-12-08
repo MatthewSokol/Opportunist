@@ -1,0 +1,321 @@
+-- The market window (/opp market): every service seen in chat on the left; on the right the chosen one's
+-- icon and link, its price with the buyer's mats or the seller's, what buyers bid (WTB) and sellers ask (WTS),
+-- and a graph over 24 hours, 7 days, 30 days or a year.
+local _, ns = ...
+local Market, Catalog = ns.Market, ns.Catalog
+
+local PERIODS = { { key = "24h", secs = 86400, slices = 24, ago = "24 hours ago" },
+  { key = "7d", secs = 7 * 86400, slices = 14, ago = "7 days ago" },
+  { key = "30d", secs = 30 * 86400, slices = 30, ago = "30 days ago" },
+  { key = "1y", secs = 365 * 86400, slices = 52, ago = "a year ago" } }
+local MATS = {
+  tip = { "Buyer brings mats", "A fee for the work: the buyer hands over the materials." },
+  price = { "Seller brings mats", "A full price: the crafter supplies the materials." },
+}
+local SERVICE_MODES = { tip = { "Tip", "What people tip for it." }, price = { "Set price", "What people charge or pay outright." } }
+local KIND_TEXT = { cd = "Profession cooldown", craft = "Craft", item = "Item", port = "Mage portal", svc = "Class service", prof = "Profession work" }
+local SPELLS = { water = 10140, lockpick = 1804 } -- Conjure Water, Pick Lock
+local ROWS, GRAPH_W, GRAPH_H = 15, 430, 150
+local GOLD, GREEN, RED = { 1, 0.82, 0 }, { 0.3, 0.9, 0.3 }, { 1, 0.35, 0.35 }
+
+local state = { period = 2, mode = nil, key = nil, filter = "", sort = "seen", offset = 0 }
+local win, rows, list, ui = nil, {}, {}, {}
+
+local function Now() return time() end
+local function Api(name) return rawget(_G, name) end
+
+-- What a key is: { item = id } or { spell = id }, for the icon, the tooltip and the link.
+local function Thing(key)
+  local kind, id = key:match("^(%a+):(.+)$")
+  if kind == "cd" then local c = Catalog.Cooldown(id); return { item = c and c.output } end
+  if kind == "item" then return { item = tonumber(id) } end
+  if kind == "craft" then
+    local r = ns.CharDB().recipes[tonumber(id)]
+    return { item = r and r.output }
+  end
+  if kind == "port" then for _, p in ipairs(Catalog.PORTALS) do if p.key == id then return { spell = p.spell } end end end
+  if kind == "svc" then return { spell = SPELLS[id] } end
+  return {}
+end
+
+local function Icon(t)
+  local CI, CS = Api("C_Item"), Api("C_Spell")
+  if t.item then
+    local icon = CI and CI.GetItemIconByID and CI.GetItemIconByID(t.item)
+    if not icon and Api("GetItemIcon") then icon = GetItemIcon(t.item) end
+    if icon then return icon end
+  elseif t.spell then
+    local icon = CS and CS.GetSpellTexture and CS.GetSpellTexture(t.spell)
+    if not icon and Api("GetSpellTexture") then icon = GetSpellTexture(t.spell) end
+    if icon then return icon end
+  end
+  return "Interface\\Icons\\INV_Misc_QuestionMark"
+end
+
+local function Link(t)
+  if t.item and Api("GetItemInfo") then
+    local _, link = GetItemInfo(t.item)
+    if link then return link end
+    local CI = Api("C_Item")
+    if CI and CI.RequestLoadItemDataByID then CI.RequestLoadItemDataByID(t.item) end
+  elseif t.spell then
+    local CS = Api("C_Spell")
+    if CS and CS.GetSpellLink then return CS.GetSpellLink(t.spell) end
+    if Api("GetSpellLink") then return GetSpellLink(t.spell) end
+  end
+end
+
+local function IsService(key) return key:find("^port:") or key:find("^svc:") end
+local function ModeLabel(key, mode) return (IsService(key) and SERVICE_MODES or MATS)[mode] end
+
+local function Change(change)
+  if not change then return "" end
+  local pct = math.floor(change * 100 + (change >= 0 and 0.5 or -0.5))
+  if pct == 0 then return "|cffccccccsteady|r" end
+  return ("%s%+d%%|r"):format(pct > 0 and "|cff40ff40" or "|cffff6060", pct)
+end
+
+local function Text(parent, font, x, y, w)
+  local fs = parent:CreateFontString(nil, "ARTWORK", font or "GameFontHighlight")
+  fs:SetPoint("TOPLEFT", x, y)
+  if w then fs:SetWidth(w); fs:SetJustifyH("LEFT") end
+  return fs
+end
+
+local function Button(parent, label, w, x, y, onClick)
+  local b = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+  b:SetSize(w, 22); b:SetPoint("TOPLEFT", x, y); b:SetText(label)
+  b:SetScript("OnClick", onClick)
+  return b
+end
+
+local function Tex(parent, layer, color, a)
+  local t = parent:CreateTexture(nil, layer or "ARTWORK")
+  t:SetColorTexture(color[1], color[2], color[3], a or 1)
+  return t
+end
+
+-- The list on the left: every key seen in the period, filtered and sorted.
+local function BuildList()
+  local period = PERIODS[state.period]
+  local recipes, now = ns.CharDB().recipes, Now()
+  list = {}
+  for _, row in ipairs(Market.Keys(ns.DB().market, now, period.secs)) do
+    local label = Catalog.Label(row.key, recipes)
+    if state.filter == "" or label:lower():find(state.filter, 1, true) or row.key:find(state.filter, 1, true) then
+      local mode = (row.stats and row.stats.n or 0) >= (row.full and row.full.n or 0) and "tip" or "price"
+      local _, change = Market.Trend(ns.DB().market, row.key, mode, now, period.secs)
+      list[#list + 1] = { key = row.key, label = label, mode = mode, stats = mode == "tip" and row.stats or row.full, n = row.n, change = change }
+    end
+  end
+  if state.sort == "moves" then
+    table.sort(list, function(a, b) return math.abs(a.change or 0) > math.abs(b.change or 0) end)
+  end
+  state.offset = math.max(0, math.min(state.offset, #list - ROWS))
+end
+
+local Refresh
+
+local function ShowList()
+  for i = 1, ROWS do
+    local r, item = rows[i], list[i + state.offset]
+    if item then
+      r.key = item.key
+      r.name:SetText(item.label)
+      r.price:SetText(item.stats and item.stats.price and ns.Money(item.stats.price) or "")
+      r.sel:SetShown(item.key == state.key)
+      r:Show()
+    else r.key = nil; r:Hide() end
+  end
+  ui.sortBtn:SetText(state.sort == "moves" and "Sort: biggest moves" or "Sort: most seen")
+  ui.empty:SetShown(#list == 0)
+end
+
+local function Pick(key)
+  state.key, state.mode = key, nil
+  for _, item in ipairs(list) do if item.key == key then state.mode = item.mode end end
+  Refresh()
+end
+
+-- The graph: one gold bar per slice for the market price, a green tick for what buyers bid, a red one for
+-- what sellers ask. Empty slices stay empty.
+local function ShowGraph(series)
+  local top = 0
+  for _, s in ipairs(series) do
+    local st = s.stats
+    if st then top = math.max(top, st.price or 0, st.bid or 0, st.offer or 0) end
+  end
+  top = top * 1.1
+  local slot = GRAPH_W / #series
+  for i = 1, #ui.bars do ui.bars[i]:Hide(); ui.bids[i]:Hide(); ui.offers[i]:Hide() end
+  local function Y(c) return math.max(1, c / top * GRAPH_H) end
+  for i, s in ipairs(series) do
+    local st, x = s.stats, (i - 1) * slot
+    if st and top > 0 then
+      local bar = ui.bars[i]
+      bar:ClearAllPoints(); bar:SetPoint("BOTTOMLEFT", ui.graph, "BOTTOMLEFT", x + slot * 0.2, 0)
+      bar:SetSize(math.max(1, slot * 0.6), Y(st.price)); bar:Show()
+      for _, side in ipairs({ { ui.bids[i], st.bid }, { ui.offers[i], st.offer } }) do
+        if side[2] then
+          side[1]:ClearAllPoints(); side[1]:SetPoint("BOTTOMLEFT", ui.graph, "BOTTOMLEFT", x + slot * 0.1, Y(side[2]) - 1)
+          side[1]:SetSize(math.max(2, slot * 0.8), 2); side[1]:Show()
+        end
+      end
+    end
+  end
+  ui.yTop:SetText(top > 0 and ns.Money(math.floor(top)) or "")
+  ui.yMid:SetText(top > 0 and ns.Money(math.floor(top / 2)) or "")
+  ui.xLeft:SetText(PERIODS[state.period].ago)
+  ui.noData:SetShown(top == 0)
+end
+
+local function ShowDetail()
+  local key = state.key
+  ui.detail:SetShown(key ~= nil)
+  if not key then return end
+  local period, db, now = PERIODS[state.period], ns.DB().market, Now()
+  local thing = Thing(key)
+  ui.icon.tex:SetTexture(Icon(thing))
+  ui.icon.thing = thing
+  ui.name:SetText(Link(thing) or Catalog.Label(key, ns.CharDB().recipes))
+  local kind = key:match("^(%a+):")
+  ui.kind:SetText((KIND_TEXT[kind] or "") .. ((thing.item or thing.spell) and ". Shift-click the icon to link it in chat." or ""))
+  for i, b in ipairs(ui.periodBtns) do b:SetEnabled(i ~= state.period) end
+  local mode = state.mode or "tip"
+  for m, b in pairs(ui.modeBtns) do b:SetText(ModeLabel(key, m)[1]); b:SetEnabled(m ~= mode) end
+  ui.modeNote:SetText(ModeLabel(key, mode)[2])
+
+  local st, change = Market.Trend(db, key, mode, now, period.secs)
+  local lines = {}
+  if not st then
+    lines[1] = ("Nothing seen with %s in the last %s."):format(ModeLabel(key, mode)[1]:lower(), period.key)
+  else
+    local few = st.n < Market.MIN_N and "  |cffaaaaaa(too few to trust yet)|r" or ""
+    lines[#lines + 1] = ("|cffffd100Market price: %s|r   %s%s"):format(ns.Money(st.price), change and (Change(change) .. " on the " .. period.key .. " before") or "", few)
+    lines[#lines + 1] = ("|cff4ce64cBuyers (WTB):|r %s"):format(st.bid and ("%s typical, %d seen"):format(ns.Money(st.bid), st.bidN) or "none seen")
+    lines[#lines + 1] = ("|cffff5959Sellers (WTS):|r %s"):format(st.offer and ("%s typical, %d seen"):format(ns.Money(st.offer), st.offerN) or "none seen")
+    lines[#lines + 1] = ("Range %s to %s, middle half %s to %s"):format(ns.Money(st.low), ns.Money(st.high), ns.Money(st.p25), ns.Money(st.p75))
+    local suggest = mode == "tip" and Market.Suggest(st)
+    if suggest then lines[#lines + 1] = ("Suggested minimum tip: %s  (/opp tip ... suggest)"):format(ns.Money(suggest)) end
+    if st.shared > 0 then lines[#lines + 1] = ("%d of these came from other Opportunist players."):format(st.shared) end
+  end
+  local other = Market.Stats(db, key, mode == "tip" and "price" or "tip", now, period.secs)
+  if other and other.price then
+    lines[#lines + 1] = ("|cffaaaaaa%s: %s (%d seen)|r"):format(ModeLabel(key, mode == "tip" and "price" or "tip")[1], ns.Money(other.price), other.n)
+  end
+  ui.stats:SetText(table.concat(lines, "\n"))
+  ShowGraph(Market.Series(db, key, mode, now, period.secs, period.slices))
+end
+
+Refresh = function()
+  if not win then return end
+  BuildList()
+  if state.key == nil and list[1] then state.key, state.mode = list[1].key, list[1].mode end
+  ShowList()
+  ShowDetail()
+end
+
+local function Build()
+  win = CreateFrame("Frame", "OpportunistMarketFrame", UIParent, "BasicFrameTemplateWithInset")
+  win:SetSize(720, 470); win:SetPoint("CENTER")
+  win:SetMovable(true); win:EnableMouse(true); win:RegisterForDrag("LeftButton")
+  win:SetScript("OnDragStart", win.StartMoving); win:SetScript("OnDragStop", win.StopMovingOrSizing)
+  win:SetFrameStrata("DIALOG"); win:Hide()
+  tinsert(UISpecialFrames, "OpportunistMarketFrame")
+  local title = rawget(win, "TitleText") or Text(win, "GameFontHighlight", 10, -5)
+  title:SetText("Opportunist market: tips and prices seen in chat")
+
+  -- left: search, sort, list
+  local search = CreateFrame("EditBox", "OpportunistMarketSearch", win, "InputBoxTemplate")
+  search:SetSize(130, 20); search:SetPoint("TOPLEFT", 20, -32); search:SetAutoFocus(false)
+  search:SetScript("OnTextChanged", function(self) state.filter = (self:GetText() or ""):lower(); state.offset = 0; Refresh() end)
+  search:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+  ui.search = search
+  ui.sortBtn = Button(win, "Sort: most seen", 220, 12, -56, function()
+    state.sort = state.sort == "seen" and "moves" or "seen"; Refresh()
+  end)
+  Text(win, "GameFontDisableSmall", 158, -36):SetText("search")
+  for i = 1, ROWS do
+    local r = CreateFrame("Button", "OpportunistMarketRow" .. i, win)
+    r:SetSize(220, 22); r:SetPoint("TOPLEFT", 12, -82 - (i - 1) * 23)
+    r.sel = Tex(r, "BACKGROUND", GOLD, 0.2); r.sel:SetAllPoints(); r.sel:Hide()
+    local hl = Tex(r, "HIGHLIGHT", { 1, 1, 1 }, 0.08); hl:SetAllPoints()
+    r.name = Text(r, "GameFontHighlightSmall", 4, -5, 140)
+    r.price = r:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall"); r.price:SetPoint("TOPRIGHT", -4, -5)
+    r:SetScript("OnClick", function(self) if self.key then Pick(self.key) end end)
+    rows[i] = r
+  end
+  win:EnableMouseWheel(true)
+  win:SetScript("OnMouseWheel", function(_, delta) state.offset = state.offset - delta * 3; Refresh() end)
+  ui.empty = Text(win, "GameFontDisable", 20, -90, 200)
+  ui.empty:SetText("Nothing seen yet. Spend some time in a city with Trade chat.")
+
+  -- right: the chosen thing
+  local d = CreateFrame("Frame", nil, win)
+  d:SetPoint("TOPLEFT", 245, -28); d:SetPoint("BOTTOMRIGHT", -12, 10)
+  ui.detail = d
+  local icon = CreateFrame("Button", nil, d)
+  icon:SetSize(40, 40); icon:SetPoint("TOPLEFT", 0, -2)
+  icon.tex = icon:CreateTexture(nil, "ARTWORK"); icon.tex:SetAllPoints()
+  icon:SetScript("OnEnter", function(self)
+    local t = self.thing or {}
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    if t.item then GameTooltip:SetItemByID(t.item) elseif t.spell then GameTooltip:SetSpellByID(t.spell) end
+    GameTooltip:Show()
+  end)
+  icon:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  icon:SetScript("OnClick", function(self)
+    local link = Link(self.thing or {})
+    local insert = Api("ChatEdit_InsertLink")
+    if link and IsShiftKeyDown() and insert then insert(link) end
+  end)
+  ui.icon = icon
+  ui.name = Text(d, "GameFontNormalLarge", 48, -4, 400)
+  ui.kind = Text(d, "GameFontDisableSmall", 48, -26, 400)
+
+  ui.periodBtns = {}
+  for i, p in ipairs(PERIODS) do
+    ui.periodBtns[i] = Button(d, p.key, 48, (i - 1) * 50, -50, function() state.period = i; Refresh() end)
+  end
+  ui.modeBtns = {
+    tip = Button(d, MATS.tip[1], 140, 205, -50, function() state.mode = "tip"; Refresh() end),
+    price = Button(d, MATS.price[1], 140, 315 + 30, -50, function() state.mode = "price"; Refresh() end),
+  }
+  ui.modeNote = Text(d, "GameFontDisableSmall", 0, -76, 460)
+  ui.stats = Text(d, "GameFontHighlight", 0, -94, 460)
+  ui.stats:SetSpacing(3)
+
+  local g = CreateFrame("Frame", nil, d)
+  g:SetSize(GRAPH_W, GRAPH_H); g:SetPoint("BOTTOMLEFT", 0, 34)
+  local bg = Tex(g, "BACKGROUND", { 0, 0, 0 }, 0.4); bg:SetAllPoints()
+  ui.graph, ui.bars, ui.bids, ui.offers = g, {}, {}, {}
+  for i = 1, 52 do
+    ui.bars[i] = Tex(g, "ARTWORK", GOLD, 0.75)
+    ui.bids[i] = Tex(g, "OVERLAY", GREEN)
+    ui.offers[i] = Tex(g, "OVERLAY", RED)
+  end
+  ui.yTop = g:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall"); ui.yTop:SetPoint("TOPLEFT", g, "TOPRIGHT", 4, 0)
+  ui.yMid = g:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall"); ui.yMid:SetPoint("LEFT", g, "RIGHT", 4, 0)
+  ui.xLeft = g:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall"); ui.xLeft:SetPoint("TOPLEFT", g, "BOTTOMLEFT", 0, -2)
+  local now = g:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall"); now:SetPoint("TOPRIGHT", g, "BOTTOMRIGHT", 0, -2)
+  now:SetText("now")
+  ui.noData = g:CreateFontString(nil, "ARTWORK", "GameFontDisable"); ui.noData:SetPoint("CENTER")
+  ui.noData:SetText("No data in this period")
+  local legend = g:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall"); legend:SetPoint("TOP", g, "BOTTOM", 0, -2)
+  legend:SetText("|cffffd100bar: market price|r   |cff4ce64cgreen: buyers bid (WTB)|r   |cffff5959red: sellers ask (WTS)|r")
+
+  win:SetScript("OnShow", Refresh)
+end
+
+-- Open the window. `filter` searches the list; `sort` is "seen" or "moves".
+function ns.ShowMarket(filter, sort)
+  if not win then Build() end
+  state.filter = (filter or ""):lower()
+  state.sort = sort or "seen"
+  state.key, state.offset = nil, 0
+  ui.search:SetText(state.filter)
+  win:Show()
+  Refresh()
+end
+
+function ns.MarketWindowState() return state, list, ui end -- for the smoke tests

@@ -22,6 +22,7 @@ Journal.lua
 Recipes.lua
 Conditions.lua
 MarketView.lua
+MarketWindow.lua
 Share.lua
 Send.lua
 Cards.lua

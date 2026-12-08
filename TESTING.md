@@ -43,8 +43,11 @@ tag: **[beta]** rows must pass before a CurseForge Beta, **[release]** rows befo
 
 ### 2.3 Market trends and sharing (next unit: PRs trends, sharing)
 
-- 2.3.1 [beta] `/reload` with your existing market: no Lua errors; `/opp market` still lists what you had, now with "24h ... 7d ... 30d ... 1y" medians where there's enough data. *journal: login*
-- 2.3.2 [beta] `/opp market trend` and `/opp market trend 7d` list movers (or say there's not enough data yet); `/opp market trend 2w` says the choices.
+- 2.3.1 [beta] `/reload` with your existing market: no Lua errors; `/opp market` opens the market window (nothing printed in chat) listing what you had. Esc closes it; it drags. *journal: login*
+- 2.3.2 [beta] In the window: pick a service; its icon shows (hover: tooltip, shift-click: link in chat), with market price, buyers (WTB), sellers (WTS), range and a suggested minimum. The 24h, 7d, 30d and 1y buttons change the graph (gold bars, green and red ticks).
+- 2.3.2.1 [beta] "Buyer brings mats" and "Seller brings mats" switch the numbers; the line under the stats shows the other one. Search and "Sort: biggest moves" work; `/opp market trend` opens it sorted by moves.
+- 2.3.2.2 [release] After an evening in a city: a cooldown with both WTB and WTS seen shows a market price between the two, and WTS bars like "WTS arcanite 55g" land under Seller brings mats.
+- 2.3.2.3 [backlog] A card for "LF arcanite bar 50g, no mats" says "offers 50g with your mats" and compares it with the seller's-mats market, not the tip.
 - 2.3.3 [beta] `/opp share` says "send to Friends and guild, accept from Friends and guild"; the settings page has a Market sharing section with both dropdowns, and a change there shows in `/opp share`.
 - 2.3.4 [beta] Log another character on the same account: `/opp market` shows the first character's observations.
 - 2.3.5 [release] Two players with this build in one guild (or friends): one sees an ask in Trade; within a minute the other's `/opp share` count of observations from other players goes up. No chat lines appear for either. *journal: none, check with /opp share*

@@ -1,5 +1,5 @@
 -- The market database's WoW side: record what chat offers (ns.Observe, called for every parsed message)
--- and show it (/opp market). The data is account-wide, for every profession and service, not only yours.
+-- and the commands around it (/opp market opens MarketWindow.lua). The data is account-wide, for every profession and service, not only yours.
 local _, ns = ...
 local Market, Catalog = ns.Market, ns.Catalog
 
@@ -28,70 +28,16 @@ function ns.MarketStats(key, mode, window) return Market.Stats(ns.DB().market, k
 function ns.MarketText(stats)
   if not stats then return "no market yet" end
   if stats.n < Market.MIN_N then return ("no market yet (%d seen)"):format(stats.n) end
-  return ("%s (%d seen, %s-%s)"):format(ns.Money(stats.median), stats.n, ns.Money(stats.p25), ns.Money(stats.p75))
+  return ("%s (%d seen, %s-%s)"):format(ns.Money(stats.price), stats.n, ns.Money(stats.p25), ns.Money(stats.p75))
 end
 
--- "+12%" in green, "-5%" in red, "" without enough data.
-local function Change(change)
-  if not change then return "" end
-  local pct = math.floor(change * 100 + (change >= 0 and 0.5 or -0.5))
-  if pct == 0 then return " (steady)" end
-  return (" (%s%+d%%|r)"):format(pct > 0 and "|cff40ff40" or "|cffff6060", pct)
-end
-
--- "24h 4g 50s (+12%), 7d 4g (+3%), 30d 4g, 1y 3g 80s" for the windows that have data.
-function ns.TrendText(key)
-  local parts, db = {}, ns.DB().market
-  for _, w in ipairs(Market.WINDOWS) do
-    local cur, change = Market.Trend(db, key, "tip", Now(), w.secs)
-    if cur then parts[#parts + 1] = ("%s %s%s"):format(w.key, ns.Money(cur.median), Change(change)) end
-  end
-  return table.concat(parts, ", ")
-end
-
-local function WindowFor(word)
-  for _, w in ipairs(Market.WINDOWS) do if w.key == word then return w end end
-end
-
-local function ShowTrends(word)
-  local w = WindowFor(word ~= "" and word or "7d")
-  if not w then ns.Print("Trend windows: 24h, 7d, 30d or 1y."); return end
-  local db, rows = ns.DB().market, {}
-  for key in pairs(db) do
-    local cur, change = Market.Trend(db, key, "tip", Now(), w.secs)
-    if change then rows[#rows + 1] = { key = key, cur = cur, change = change } end
-  end
-  if #rows == 0 then ns.Print("Not enough data for %s trends yet: each needs 3 tips in the last %s and 3 in the %s before.", w.key, w.key, w.key); return end
-  table.sort(rows, function(a, b) return math.abs(a.change) > math.abs(b.change) end)
-  ns.Print("biggest moves, last %s against the %s before:", w.key, w.key)
-  for i = 1, math.min(10, #rows) do
-    local r = rows[i]
-    DEFAULT_CHAT_FRAME:AddMessage(("  %s: %s%s"):format(Catalog.Label(r.key, ns.CharDB().recipes), ns.Money(r.cur.median), Change(r.change)))
-  end
-end
-
-ns.AddCommand("market", function(filter)
-  filter = (filter or ""):lower()
-  local first, rest = filter:match("^(%S*)%s*(.-)$")
-  if first == "trend" or first == "trends" then ShowTrends(rest); return end
-  local rows = Market.Keys(ns.DB().market, Now(), 365 * 86400)
-  local recipes = ns.CharDB().recipes
-  local shown = 0
-  for _, row in ipairs(rows) do
-    local label = Catalog.Label(row.key, recipes)
-    if filter == "" or label:lower():find(filter, 1, true) or row.key:find(filter, 1, true) then
-      if shown == 0 then ns.Print("market tips over 30 days (median, seen, middle half), then each window and its change:") end
-      shown = shown + 1
-      local month = ns.MarketStats(row.key)
-      local suggest = Market.Suggest(month)
-      DEFAULT_CHAT_FRAME:AddMessage(("  %s: %s%s"):format(label, ns.MarketText(month),
-        suggest and (", suggested minimum " .. ns.Money(suggest)) or ""))
-      DEFAULT_CHAT_FRAME:AddMessage("      " .. ns.TrendText(row.key))
-      if shown >= 15 then break end
-    end
-  end
-  if shown == 0 then ns.Print(filter == "" and "No tips seen yet. Spend some time in a city with Trade chat." or "Nothing seen for \"%s\".", filter) end
-end, "/opp market [word], /opp market trend [24h, 7d, 30d or 1y] - tips seen in chat, trends, suggested minimums")
+-- /opp market opens the market window (MarketWindow.lua); a word searches it, "trend" sorts by biggest moves.
+ns.AddCommand("market", function(arg)
+  arg = (arg or ""):lower()
+  local first, rest = arg:match("^(%S*)%s*(.-)$")
+  if first == "trend" or first == "trends" then ns.ShowMarket(rest, "moves"); return end
+  ns.ShowMarket(arg)
+end, "/opp market [word], /opp market trend - the market window: prices, buyers and sellers, trends")
 
 ns.AddCommand("forget", function(arg)
   if arg ~= "market" then ns.Print("/opp forget market clears every observed tip and price."); return end
