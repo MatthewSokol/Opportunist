@@ -42,7 +42,7 @@ for _, e in ipairs({ "ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "A
   "CHAT_MSG_CHANNEL", "CHAT_MSG_SAY", "CHAT_MSG_YELL", "CHAT_MSG_WHISPER", "CHAT_MSG_WHISPER_INFORM", "CHAT_MSG_GUILD",
   "TRADE_SKILL_SHOW", "TRADE_SKILL_LIST_UPDATE", "TRADE_SHOW", "TRADE_CLOSED", "GROUP_ROSTER_UPDATE",
   "PLAYER_STARTED_MOVING", "PLAYER_TARGET_CHANGED", "UNIT_SPELLCAST_SENT", "UNIT_SPELLCAST_SUCCEEDED",
-  "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "ZONE_CHANGED_NEW_AREA", "BAG_UPDATE_DELAYED" }) do KNOWN_EVENTS[e] = true end
+  "CHAT_MSG_ADDON", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "ZONE_CHANGED_NEW_AREA", "BAG_UPDATE_DELAYED" }) do KNOWN_EVENTS[e] = true end
 
 function CreateFrame(kind, name, parent, template)
   local f = stub(name or kind)
@@ -154,6 +154,19 @@ C_TradeSkillUI = {
   IsTradeSkillLinked = function() return false end,
 }
 Enum = { CraftingReagentType = { Basic = 1 } }
+-- addon messages: STUB.addon collects what was sent; the guild and friends lists are STUB.guild / STUB.friends
+STUB.addon, STUB.friends, STUB.guild, STUB.channels = {}, {}, false, {}
+C_ChatInfo = { RegisterAddonMessagePrefix = function() return true end,
+  SendAddonMessage = function(prefix, msg, kind, target) STUB.addon[#STUB.addon + 1] = { prefix = prefix, msg = msg, kind = kind, to = target } end }
+C_FriendList = { GetNumFriends = function() return #STUB.friends end,
+  GetFriendInfoByIndex = function(i) local n = STUB.friends[i]; return n and { name = n, connected = true } end }
+IsInGuild = function() return STUB.guild end
+GetChannelName = function(name) return STUB.channels[name] or 0 end
+JoinTemporaryChannel = function(name) STUB.channels[name] = 5 end
+NUM_CHAT_WINDOWS = 1
+ChatFrame1 = stub("ChatFrame1")
+ChatFrame_RemoveChannel = function() end
+math.random = function() return 0.1 end
 
 NS = {}
 function LOADFILE(src, name)

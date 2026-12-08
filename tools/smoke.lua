@@ -1,5 +1,5 @@
 -- Drives the addon in tools/run.js's stubbed WoW (tools/wowstub.lua). One run per scenario below.
--- scenarios: basic market conditions react deals settings
+-- scenarios: basic market conditions react deals settings share
 FIRE("ADDON_LOADED", "Opportunist")
 FIRE("PLAYER_LOGIN")
 FIRE("PLAYER_ENTERING_WORLD")
@@ -209,4 +209,72 @@ if SCENARIO == "settings" then
   EXPECT("all dropdowns built", i > 8, i - 1)
   EXPECT("over-market dropdown picked auto", OpportunistDB.react.above == "auto")
   SLASH("settings"); SLASH("options")
+end
+
+if SCENARIO == "share" then
+  local W = NS.Wire
+  EXPECT("defaults: friends and guild", db.share.send == "friendsguild" and db.share.accept == "friendsguild")
+  STUB.guild, STUB.friends = true, { "Pal" }
+  TICK(25) -- the login request goes out after 20s, one message per 1.2s
+  TICK(2); TICK(2)
+  local req = 0
+  for _, m in ipairs(STUB.addon) do if m.msg:sub(1, 2) == "1Q" then req = req + 1 end end
+  EXPECT("asks guild and friends for news at login", req == 2, req)
+  STUB.addon = {}
+  -- your own observation is queued, then sent to guild and the friend
+  local p = NS.Parse.Message("LF arcanite transmute 3g tip")
+  NS.Observe(p, NS.Match.Find(p, {}), "Asker")
+  TICK(31); TICK(2); TICK(2)
+  local kinds = {}
+  for _, m in ipairs(STUB.addon) do if m.msg:find("cd:arcanite", 1, true) then kinds[m.kind] = true end end
+  EXPECT("own observation sent to guild and friend", kinds.GUILD and kinds.WHISPER)
+  local now = time()
+  local function count(shared)
+    local n = 0
+    for _, o in ipairs(db.market["cd:arcanite"].tip) do if (o.s and true or false) == shared then n = n + 1 end end
+    return n
+  end
+  local batch = W.Pack({ { key = "cd:arcanite", mode = "tip", role = "ask", c = 50000, h = 11, t = now - 60 },
+    { key = "cd:arcanite", mode = "tip", role = "ask", c = 60000, h = 12, t = now - 120 } })[1]
+  FIRE("CHAT_MSG_ADDON", "OppMkt", batch, "GUILD", "Guildie")
+  EXPECT("guild observations stored as shared", count(true) == 2, count(true))
+  EXPECT("own observation kept apart", count(false) == 1, count(false))
+  FIRE("CHAT_MSG_ADDON", "OppMkt", batch, "GUILD", "Guildie")
+  EXPECT("a repeat isn't stored twice", count(true) == 2, count(true))
+  local other = W.Pack({ { key = "cd:arcanite", mode = "tip", role = "ask", c = 70000, h = 13, t = now - 30 } })[1]
+  FIRE("CHAT_MSG_ADDON", "OppMkt", other, "WHISPER", "Stranger")
+  EXPECT("a stranger's whisper is refused", count(true) == 2, count(true))
+  FIRE("CHAT_MSG_ADDON", "OppMkt", other, "CHANNEL", "Stranger")
+  EXPECT("the shared channel is refused unless everyone", count(true) == 2, count(true))
+  FIRE("CHAT_MSG_ADDON", "OtherAddon", other, "GUILD", "Guildie")
+  FIRE("CHAT_MSG_ADDON", "OppMkt", "1Ogarbage;;,,", "GUILD", "Guildie")
+  EXPECT("other prefixes and garbage ignored", count(true) == 2, count(true))
+  -- a friend's request is answered by whisper with your own observations only
+  STUB.addon = {}
+  FIRE("CHAT_MSG_ADDON", "OppMkt", W.Request(now - 3600), "WHISPER", "Pal")
+  TICK(10); TICK(2)
+  local reply = STUB.addon[1]
+  EXPECT("request answered by whisper", reply and reply.kind == "WHISPER" and reply.to == "Pal", reply and reply.kind)
+  local _, list = W.Unpack(reply and reply.msg or "", time())
+  EXPECT("reply carries only your own", list and #list == 1 and list[1].c == 30000, list and #list)
+  -- accept off: nothing is taken in
+  SLASH("share guild off")
+  EXPECT("/opp share sets both", db.share.send == "guild" and db.share.accept == "off")
+  FIRE("CHAT_MSG_ADDON", "OppMkt", other, "GUILD", "Guildie")
+  EXPECT("accept off refuses guild", count(true) == 2, count(true))
+  SLASH("share everyone everyone")
+  EXPECT("everyone joins the channel", STUB.channels.OpportunistMarket ~= nil)
+  FIRE("CHAT_MSG_ADDON", "OppMkt", other, "CHANNEL", "Stranger")
+  EXPECT("everyone accepts the channel", count(true) == 3, count(true))
+  SLASH("share bogus"); SLASH("share")
+  local said = false
+  for _, l in ipairs(LOG) do if l:find("3 observations came from other players", 1, true) then said = true end end
+  EXPECT("/opp share reports", said)
+  SLASH("share off")
+  STUB.addon = {}
+  NS.Observe(p, NS.Match.Find(p, {}), "Asker2")
+  TICK(31); TICK(2)
+  local sentObs = 0
+  for _, m in ipairs(STUB.addon) do if m.msg:sub(1, 2) == "1O" then sentObs = sentObs + 1 end end
+  EXPECT("send off sends no observations", sentObs == 0, sentObs)
 end

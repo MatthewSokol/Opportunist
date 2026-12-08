@@ -193,6 +193,12 @@ local function Build()
   end
   Check("Use Waterboy Reimagined for water", "When it's installed: a customer's yes adds their stacks to its goal.",
     function() return db.waterboy end, function(v) db.waterboy = v end)
+
+  Header("Market sharing (other Opportunist players)")
+  Dropdown("Send what I see to", function() return ns.SHARE_CHOICES end, function() return db.share.send end,
+    function(v) db.share.send = v; ns.ShareSettingsChanged() end)
+  Dropdown("Accept prices from", function() return ns.SHARE_CHOICES end, function() return db.share.accept end,
+    function(v) db.share.accept = v; ns.ShareSettingsChanged() end)
   content:SetHeight(-y + 20)
   built = true
 end

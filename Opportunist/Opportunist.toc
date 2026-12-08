@@ -16,11 +16,13 @@ Core\Parse.lua
 Core\Match.lua
 Core\Market.lua
 Core\Rules.lua
+Core\Wire.lua
 Opportunist.lua
 Journal.lua
 Recipes.lua
 Conditions.lua
 MarketView.lua
+Share.lua
 Send.lua
 Cards.lua
 Detect.lua

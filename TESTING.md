@@ -8,7 +8,7 @@ tag: **[beta]** rows must pass before a CurseForge Beta, **[release]** rows befo
 
 ## 1 Automated
 
-- 1.1 [backlog] `node tools/run.js` says GREEN (bracket check, 35+ specs, 6 smoke scenarios). *auto executed, auto validated*
+- 1.1 [backlog] `node tools/run.js` says GREEN (bracket check, 44+ specs, 7 smoke scenarios). *auto executed, auto validated*
 - 1.2 [backlog] Installed copy matches the repo (`install.js --verify`). *auto executed, auto validated*
 
 ## 2 In game
@@ -41,6 +41,15 @@ tag: **[beta]** rows must pass before a CurseForge Beta, **[release]** rows befo
 - 2.2.16 [backlog] Rogue with Thieves' Tools: "LF lockpick" ask gives a card.
 - 2.2.17 [backlog] Key bindings (Esc > Key Bindings > AddOns > Opportunist): Send newest and Dismiss newest work.
 
-### 2.3 Gate
+### 2.3 Market trends and sharing (next unit: PRs trends, sharing)
 
-- 2.3.1 [backlog] After the game exits: no Lua errors from Opportunist this session; journal entries for this build. *auto executed, auto validated*
+- 2.3.1 [beta] `/reload` with your existing market: no Lua errors; `/opp market` still lists what you had, now with "24h ... 7d ... 30d ... 1y" medians where there's enough data. *journal: login*
+- 2.3.2 [beta] `/opp market trend` and `/opp market trend 7d` list movers (or say there's not enough data yet); `/opp market trend 2w` says the choices.
+- 2.3.3 [beta] `/opp share` says "send to Friends and guild, accept from Friends and guild"; the settings page has a Market sharing section with both dropdowns, and a change there shows in `/opp share`.
+- 2.3.4 [beta] Log another character on the same account: `/opp market` shows the first character's observations.
+- 2.3.5 [release] Two players with this build in one guild (or friends): one sees an ask in Trade; within a minute the other's `/opp share` count of observations from other players goes up. No chat lines appear for either. *journal: none, check with /opp share*
+- 2.3.6 [backlog] `/opp share everyone everyone`: no "OpportunistMarket" channel appears in your chat windows; `/opp share off off` stops it.
+
+### 2.4 Gate
+
+- 2.4.1 [backlog] After the game exits: no Lua errors from Opportunist this session; journal entries for this build. *auto executed, auto validated*
