@@ -9,5 +9,8 @@
 ## Category: Professions
 ## IconTexture: Interface\Icons\INV_Misc_Coin_17
 
+Core\Catalog.lua
+Core\Parse.lua
+Core\Match.lua
 Opportunist.lua
 Journal.lua

@@ -1,0 +1,84 @@
+-- Core/Catalog: what players ask for, and the words they use. No WoW API calls (tested offline).
+-- Profession cooldowns are matched to this character's recipes by recipe name; services by class.
+local _, ns = ...
+ns = ns or _G.ns
+local Catalog = {}
+ns.Catalog = Catalog
+
+-- Profession cooldowns. `recipe` is the recipe's name in the profession window; `words` are what people type.
+-- `notBefore`: a word right after the match that means something else ("mooncloth robe" is a craft).
+Catalog.COOLDOWNS = {
+  { key = "arcanite", label = "Arcanite transmute", recipe = "Transmute: Arcanite", output = 12360,
+    words = { "arcanite", "arc bar", "arc bars", "arc transmute", "arc tm", "arcanite transmute", "transmute arcanite" } },
+  { key = "mooncloth", label = "Mooncloth", recipe = "Mooncloth", output = 14342, words = { "mooncloth", "moon cloth" },
+    notBefore = { "robe", "bag", "boots", "gloves", "vest", "shoulders", "circlet", "leggings", "belt", "cape" } },
+  { key = "curedhide", label = "Cured Rugged Hide", recipe = "Cured Rugged Hide", output = 15407,
+    words = { "cured rugged hide", "cured rugged", "cured hide", "cured hides", "cure hide", "cure hides" } },
+  { key = "salt", label = "Refined Deeprock Salt", recipe = "Refined Deeprock Salt", output = 15409,
+    words = { "deeprock salt", "refined salt", "salt shaker", "salt" } },
+  { key = "irongold", label = "Iron to Gold", recipe = "Transmute: Iron to Gold", output = 3577, words = { "iron to gold" } },
+  { key = "mithriltrue", label = "Mithril to Truesilver", recipe = "Transmute: Mithril to Truesilver", output = 6037,
+    words = { "mithril to truesilver", "truesilver transmute" } },
+}
+for _, pair in ipairs({ { "Air", "Fire" }, { "Fire", "Earth" }, { "Earth", "Water" }, { "Water", "Air" },
+  { "Undeath", "Water" }, { "Water", "Undeath" }, { "Life", "Earth" }, { "Earth", "Life" } }) do
+  local a, b = pair[1], pair[2]
+  table.insert(Catalog.COOLDOWNS, { key = (a .. b):lower(), label = a .. " to " .. b,
+    recipe = "Transmute: " .. a .. " to " .. b, words = { (a .. " to " .. b):lower() } })
+end
+
+-- Mage portals: `spell` is the Portal spell; `words` that need a portal word right next to them are in `near`.
+Catalog.PORTALS = {
+  { key = "org", label = "Orgrimmar", faction = "Horde", spell = 11417, words = { "orgrimmar" }, near = { "org", "ogri", "orgri" } },
+  { key = "uc", label = "Undercity", faction = "Horde", spell = 11418, words = { "undercity" }, near = { "uc" } },
+  { key = "tb", label = "Thunder Bluff", faction = "Horde", spell = 11420, words = { "thunder bluff", "thunderbluff" }, near = { "tb" } },
+  { key = "sw", label = "Stormwind", faction = "Alliance", spell = 10059, words = { "stormwind" }, near = { "sw" } },
+  { key = "if", label = "Ironforge", faction = "Alliance", spell = 11416, words = { "ironforge" }, near = { "if" } },
+  { key = "darn", label = "Darnassus", faction = "Alliance", spell = 11419, words = { "darnassus" }, near = { "darn", "darna" } },
+}
+Catalog.PORT_WORDS = { "port", "ports", "portal", "portals", "tp" }
+
+-- Class services: `class` is the class that can do it.
+Catalog.SERVICES = {
+  water = { label = "Mage water", class = "MAGE", words = { "water", "mage water", "conjured water", "wata" } },
+  lockpick = { label = "Lockpicking", class = "ROGUE",
+    words = { "lockpick", "lockpicking", "lock pick", "lock picking", "pick lock", "pick a lock", "lockbox", "lockboxes",
+      "lock box", "open box", "open a box", "open my box", "unlock" } },
+}
+
+-- "LF enchanter" with nothing more specific: a request for anyone with that profession.
+Catalog.PROFESSIONS = {
+  { key = "alchemy", label = "Alchemist", words = { "alchemist", "alch", "alchy" } },
+  { key = "enchanting", label = "Enchanter", words = { "enchanter", "enchanters", "ench" } },
+  { key = "tailoring", label = "Tailor", words = { "tailor", "tailors" } },
+  { key = "blacksmithing", label = "Blacksmith", words = { "blacksmith", "bs" } },
+  { key = "leatherworking", label = "Leatherworker", words = { "leatherworker", "lw" } },
+  { key = "engineering", label = "Engineer", words = { "engineer", "engi", "engy" } },
+}
+
+-- The cooldown entry for a recipe name, or nil.
+local byRecipe
+function Catalog.CooldownForRecipe(name)
+  if not byRecipe then
+    byRecipe = {}
+    for _, c in ipairs(Catalog.COOLDOWNS) do byRecipe[c.recipe:lower()] = c end
+  end
+  return name and byRecipe[name:lower()]
+end
+
+function Catalog.Cooldown(key)
+  for _, c in ipairs(Catalog.COOLDOWNS) do if c.key == key then return c end end
+end
+
+-- A label for any opportunity key ("cd:arcanite", "port:org", "svc:water", "prof:enchanting", "craft:<id>").
+function Catalog.Label(key, recipes)
+  local kind, id = (key or ""):match("^(%a+):(.+)$")
+  if kind == "cd" then local c = Catalog.Cooldown(id); return c and c.label or id end
+  if kind == "port" then for _, p in ipairs(Catalog.PORTALS) do if p.key == id then return "Portal to " .. p.label end end end
+  if kind == "svc" then return Catalog.SERVICES[id] and Catalog.SERVICES[id].label or id end
+  if kind == "prof" then for _, p in ipairs(Catalog.PROFESSIONS) do if p.key == id then return p.label end end end
+  if kind == "craft" then local r = recipes and recipes[tonumber(id)]; return r and r.name or ("Recipe " .. id) end
+  return key
+end
+
+return Catalog
