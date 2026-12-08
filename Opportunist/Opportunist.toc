@@ -1,6 +1,6 @@
 ## Interface: 16001
-## Title: Opportunist
-## Notes: Spots players in your city asking for a craft, cooldown, portal, water or lockpick you can do right now, judges their tip against the market, and lets you answer with one click.
+## Title: Opportunist (Crafter Alerts)
+## Notes: Spots trade chat requests for crafts, cooldowns, portals or water you can do right now, rates the tip against the market, and replies in one click.
 ## Author: MatthewSokol
 ## Version: @project-version@
 ## X-License: MIT

@@ -1,9 +1,9 @@
-# Opportunist
+# Opportunist (Crafter Alerts)
 
-Earn gold from what you can already do, without going out of your way. Opportunist watches chat in the city you're
-in for players asking for a craft, a profession cooldown (Arcanite, Mooncloth, Cured Rugged Hide...), a portal, water
-or a lockpick that **this character can do right now**. It checks the tip they offer against the market rate it has
-seen, and lets you answer with one click.
+Earn gold as a crafter without going out of your way. Opportunist watches chat in the city you're in for players
+asking for a craft, a profession cooldown (Arcanite, Mooncloth, Cured Rugged Hide...), a portal, water or a lockpick
+that **this character can do right now**. It checks the tip they offer against the market rate it has seen, and lets
+you answer with one click.
 
 For WoW Forever.
 
@@ -59,6 +59,10 @@ For WoW Forever.
 Opportunist reads chat and shows you what it finds. It never casts, invites, trades or opens a box for you: those
 stay your own presses. The only thing it can do by itself is whisper a customer, and only when you've switched that on
 and you're at the keyboard.
+
+## Bugs and ideas
+
+Leave a comment on the CurseForge page, with what you did and what you saw. If you got a Lua error, include its text.
 
 ## License
 
