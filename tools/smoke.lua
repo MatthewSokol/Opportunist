@@ -1,5 +1,5 @@
 -- Drives the addon in tools/run.js's stubbed WoW (tools/wowstub.lua). One run per scenario below.
--- scenarios: basic market conditions react
+-- scenarios: basic market conditions react deals
 FIRE("ADDON_LOADED", "Opportunist")
 FIRE("PLAYER_LOGIN")
 FIRE("PLAYER_ENTERING_WORLD")
@@ -138,4 +138,36 @@ if SCENARIO == "react" then
   Opportunist_SendNewest(); Opportunist_DismissNewest()
   TICK(200)
   EXPECT("old cards go", #NS.CardsShown() == 0, #NS.CardsShown())
+end
+
+if SCENARIO == "deals" then
+  STUB.class = "MAGE"
+  STUB.cursor = { 1, 2 }; TICK(1)
+  local orders = {}
+  WaterboyReimaginedAPI = { AddTemporaryOrder = function(name, water, food, source) orders[#orders + 1] = { name, water, food, source } end }
+  local opp = NS.HandleMessage("CHAT_MSG_SAY", "LF mage water 2 stacks pls", "Mo", nil, nil)
+  EXPECT("water ask is a card", opp and opp.match.key == "svc:water", opp and opp.summary)
+  CLICK(OpportunistCard1.send, "Send water")
+  EXPECT("water offer names the stacks", STUB.sent[1] and STUB.sent[1].msg:find("2 stacks of water"), STUB.sent[1] and STUB.sent[1].msg)
+  STUB.items[8079] = 25
+  FIRE("CHAT_MSG_WHISPER", "yes please!", "Mo")
+  EXPECT("yes adds the order to Waterboy", orders[1] and orders[1][1] == "Mo" and orders[1][2] == 2 and orders[1][4] == "Opportunist")
+  local short = false
+  for _, l in ipairs(LOG) do if l:find("you have 1. Start conjuring: Waterboy", 1, true) then short = true end end
+  EXPECT("short on water: start conjuring", short)
+  FIRE("CHAT_MSG_WHISPER", "yes", "Mo")
+  EXPECT("agreeing twice adds once", #orders == 1)
+  -- portal deal agreed by opening a trade
+  STUB.spells[11418] = true; STUB.items[17032] = 1
+  local port = NS.HandleMessage("CHAT_MSG_SAY", "anyone port to uc?", "Ned", nil, nil)
+  EXPECT("portal ask is a card", port and port.match.key == "port:uc", port and port.summary)
+  SLASH("send")
+  EXPECT("portal offer", STUB.sent[2] and STUB.sent[2].msg:find("port you to Undercity"), STUB.sent[2] and STUB.sent[2].msg)
+  STUB.tradeWith = "Ned"; FIRE("TRADE_SHOW")
+  local said = false
+  for _, l in ipairs(LOG) do if l:find("invite them, then cast Portal to Undercity", 1, true) then said = true end end
+  EXPECT("trade opened = yes: invite and cast", said)
+  EXPECT("a stranger's yes does nothing", (function() FIRE("CHAT_MSG_WHISPER", "yes", "Zed"); return #orders == 1 end)())
+  EXPECT("yes and no", NS.IsYes("ok ty") and NS.IsYes("Sure!") and not NS.IsYes("no thanks im good") and not NS.IsYes("nvm found one"))
+  WaterboyReimaginedAPI = nil
 end

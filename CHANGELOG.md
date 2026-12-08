@@ -17,3 +17,5 @@ All notable changes to Opportunist. The format follows [Keep a Changelog](https:
 - **Reactions per market band:** over, at, under market, no amount said, and under your minimum each get their own reaction: send by itself, card, chat line or ignore.
 - **Guarded auto-send** (off by default): sends by itself only when the rules say so, you're nearby and solo, not AFK, you've touched the mouse or keyboard in the last 2 minutes, at most once per customer an hour and 3 times per 10 minutes. Otherwise the card says why it didn't.
 - **`/opp test [message]`** runs a message through as if someone nearby said it, without sending anything; **`/opp why`** says what happened to the last few requests.
+- **After they say yes:** a whisper back ("sure!", "yes pls") or a trade from the customer tells you the next step on screen: invite and cast the portal, trade for the box, or meet up.
+- **Water with Waterboy Reimagined:** when a customer agrees to water, their stacks are added to Waterboy's goal for a while, and if your bags are short you're told to start conjuring. Without Waterboy, you just get the reminder.
