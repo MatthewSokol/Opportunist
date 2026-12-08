@@ -1,0 +1,44 @@
+# Release testing checklist
+
+The standing checklist for the next release. Every row starts with an outline id so you can point at it, and a tier
+tag: **[beta]** rows must pass before a CurseForge Beta, **[release]** rows before promoting it to Release,
+**[backlog]** never blocks. Every in-game action is your own click or key press.
+
+**Build under test:** `<commit>` (`<git describe>`).
+
+## 1 Automated
+
+- 1.1 [backlog] `node tools/run.js` says GREEN (bracket check, 35+ specs, 6 smoke scenarios). *auto executed, auto validated*
+- 1.2 [backlog] Installed copy matches the repo (`install.js --verify`). *auto executed, auto validated*
+
+## 2 In game
+
+### 2.1 Smoke
+
+- 2.1.1 [beta] Full game restart (new addon): no Lua errors at login; `/opp help` lists the commands.
+- 2.1.2 [beta] `/opp` opens Esc > Options > AddOns > Opportunist; every section shows, every dropdown opens and saves.
+- 2.1.3 [beta] `/opp log` shows your level unchanged; set it to basic or verbose if it says off.
+
+### 2.2 First version (unit 0.1.0: PRs parse, market, conditions, react, waterboy, settings, docs)
+
+- 2.2.1 [beta] Open each profession window once; `/opp recipes` lists them, with cooldowns (Arcanite, Mooncloth...). *journal: recipes-read*
+- 2.2.2 [beta] `/opp test LF arcanite 5g tip` on a character with the cooldown ready: a card shows the request, "no market yet" or the market comparison, Send/Edit/Mute; Send prints "(test, not sent)".
+- 2.2.3 [beta] Card buttons: drag to move (stays after `/reload`), X dismisses, Edit opens `/w Testplayer ...` in the chat box, Mute hides that player.
+- 2.2.4 [release] In Orgrimmar or another city for 15 minutes: real Trade requests for things you can do show as cards and chat highlights; ads ("LFW", "WTS") never do. *journal: opportunity*
+- 2.2.5 [release] Send on a real card whispers the customer the offer text. *journal: sent*
+- 2.2.6 [release] `/opp market` lists tips seen, with suggested minimums; `/opp tip arcanite suggest` sets one.
+- 2.2.7 [release] Only cooldowns on: a craft request gives nothing, a cooldown request still gives a card.
+- 2.2.8 [release] Join a group with a friend: requests stop. A customer grouping with you after a whisper doesn't stop them.
+- 2.2.9 [backlog] Leave the city: requests stop (with "Only in a city" on).
+- 2.2.10 [backlog] A cooldown on cooldown: no card; `/opp why` says "on cooldown (Xh left)".
+- 2.2.11 [backlog] Below-market offer: the card says "N% below market (Xg)" and shows Counter; Counter whispers the going rate.
+- 2.2.12 [release] Auto-send on, Over market = Send by itself, Only when this close = Nearby: a nearby over-market ask is whispered by itself, the card says "Sent automatically." *journal: auto-sent*
+- 2.2.13 [backlog] Auto-send guards: AFK, or 3 minutes without touching mouse or keyboard: the card says why it didn't send.
+- 2.2.14 [backlog] Mage: "LF water" ask, Send, customer says yes: a notice on screen, and Waterboy's goal grows when it supports `WaterboyReimaginedAPI`. *journal: deal-agreed*
+- 2.2.15 [backlog] Mage with Rune of Portals: "port to UC" ask gives a card; yes gives "invite them, then cast Portal to Undercity".
+- 2.2.16 [backlog] Rogue with Thieves' Tools: "LF lockpick" ask gives a card.
+- 2.2.17 [backlog] Key bindings (Esc > Key Bindings > AddOns > Opportunist): Send newest and Dismiss newest work.
+
+### 2.3 Gate
+
+- 2.3.1 [backlog] After the game exits: no Lua errors from Opportunist this session; journal entries for this build. *auto executed, auto validated*

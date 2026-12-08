@@ -7,4 +7,59 @@ seen, and lets you answer with one click.
 
 For WoW Forever.
 
-Type `/opp` for the settings and `/opp help` for the commands.
+## What makes Opportunist different
+
+- **Only what's convenient right now.** In a city, solo (a customer grouping with you for a moment doesn't count),
+  close by, cooldown ready, portal known. You choose how far out of your way is too far.
+- **It knows the going rate.** Every tip seen in chat, for any profession, builds a market rate. Each request shows how
+  its offer compares ("25% below market (4g)"), and `/opp market` suggests minimum tips.
+- **Your rules for each kind of offer.** Over market, at market, under market, no amount said and under your minimum
+  each get their own reaction: send by itself, a card with Send, a chat line, or nothing.
+- **Cooldowns and class services too.** An "only cooldowns" switch, plus separate controls for water, portals and
+  lockpicking. Water deals go straight into Waterboy Reimagined's goal.
+
+## Features
+
+- **Opportunity cards:** who wants what, their offer against the market, how close they are, and **Send**,
+  **Counter** (under market: names the going rate), **Edit**, **Mute** and dismiss. Key bindings and `/opp send`,
+  `/opp counter`, `/opp dismiss` do the same.
+- **Guarded auto-send** (off by default): sends by itself only when your rules say so, you're nearby and solo,
+  you're not AFK, you've used the mouse or keyboard in the last 2 minutes, at most once per customer an hour and 3 times
+  per 10 minutes. Otherwise the card says why it didn't.
+- **Minimum tips:** for cooldowns, crafts, water, portals and lockpicking, plus per-item overrides:
+  `/opp tip arcanite 3g`, or `/opp tip arcanite suggest` for the market's suggestion.
+- **After they say yes:** their "sure!" or a trade tells you the next step on screen: invite and cast the portal,
+  trade for the box, or start conjuring because you're a stack short.
+- **Your recipes:** read from each profession window when you open it, cooldowns included (`/opp recipes`).
+
+## How to use it
+
+1. Open each of your profession windows once, so Opportunist knows your recipes.
+2. Type `/opp` to pick what to look for, how far out of your way, minimum tips and what to do for each kind of offer.
+3. Stand in a city. When someone asks for something you can do, a card pops up: press **Send**.
+4. Try it any time with `/opp test LF arcanite 5g tip` (nothing is sent), and ask `/opp why` when a request didn't
+   show.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `/opp` | Settings |
+| `/opp help` | Every command |
+| `/opp send`, `/opp counter`, `/opp dismiss` | Answer the newest card |
+| `/opp market [word]` | Tips seen in chat, with suggested minimums |
+| `/opp tip [thing] [amount, suggest or clear]` | Minimum tips |
+| `/opp recipes` | What this character can do |
+| `/opp test [message]`, `/opp why` | Try a message; see why a request was skipped |
+| `/opp on`, `/opp off` | Start or stop watching |
+| `/opp log off, basic or verbose` | Chat logging (off by default) |
+
+## Within the rules
+
+Opportunist reads chat and shows you what it finds. It never casts, invites, trades or opens a box for you: those
+stay your own presses. The only thing it can do by itself is whisper a customer, and only when you've switched that on
+and you're at the keyboard.
+
+## License
+
+MIT
