@@ -9,10 +9,10 @@ local PERIODS = { { key = "24h", secs = 86400, slices = 24, ago = "24 hours ago"
   { key = "30d", secs = 30 * 86400, slices = 30, ago = "30 days ago" },
   { key = "1y", secs = 365 * 86400, slices = 52, ago = "a year ago" } }
 local MATS = {
-  tip = { "Buyer's mats", "The buyer hands over the materials and pays a fee for the work." },
-  price = { "Seller's mats", "The crafter supplies the materials: a full price." },
+  tip = { "Buyer", "The buyer hands over the materials and pays a fee for the work.", "with the buyer's mats" },
+  price = { "Seller", "The crafter supplies the materials: a full price.", "with the seller's mats" },
 }
-local SERVICE_MODES = { tip = { "Tip", "What people tip for it." }, price = { "Price", "What people charge or pay outright." } }
+local SERVICE_MODES = { tip = { "Tip", "What people tip for it.", "as a tip" }, price = { "Price", "What people charge or pay outright.", "at a set price" } }
 local KIND_TEXT = { cd = "Profession cooldown", craft = "Profession recipe", item = "Crafted item", port = "Mage portal", svc = "Class skill", prof = "Any work in this profession" }
 local ROWS, GRAPH_W, GRAPH_H = 14, 430, 150
 local GOLD, GREEN, RED = { 1, 0.82, 0 }, { 0.3, 0.9, 0.3 }, { 1, 0.35, 0.35 }
@@ -303,14 +303,15 @@ local function ShowDetail()
     prof = "Asks for any " .. group.label:lower() .. " work, not one item", port = "Mage portal", svc = group.label .. " skill" })[kind]
   ui.kind:SetText((what or KIND_TEXT[kind] or "") .. (makes and (", makes " .. makes) or "") ..
     ((thing.item or thing.spell) and ". Shift-click the icon to link it." or ""))
-  for i, b in ipairs(ui.periodBtns) do b:SetEnabled(i ~= state.period) end
+  for i, b in ipairs(ui.periodBtns) do b:SetChecked(i == state.period) end
   local mode = state.mode or "tip"
-  for m, b in pairs(ui.modeBtns) do b:SetText(ModeLabel(key, m)[1]); b:SetEnabled(m ~= mode); b.tip = ModeLabel(key, m)[2] end
+  ui.modeLabel:SetText(IsService(key) and "Paid as:" or "Mats from:")
+  for m, b in pairs(ui.modeBtns) do b.label:SetText(ModeLabel(key, m)[1]); b:SetChecked(m == mode); b.tip = ModeLabel(key, m)[2] end
 
   local st, change = Market.Trend(db, key, mode, now, period.secs)
   local lines = {}
   if not st then
-    lines[1] = ("Nothing seen with %s in the last %s."):format(ModeLabel(key, mode)[1]:lower(), period.key)
+    lines[1] = ("Nothing seen %s in the last %s."):format(ModeLabel(key, mode)[3], period.key)
   else
     local few = st.n < Market.MIN_N and "  |cffaaaaaa(too few to trust yet)|r" or ""
     if thing.general then -- many different items: only a rough guide, not a price
@@ -329,7 +330,7 @@ local function ShowDetail()
   end
   local other = Market.Stats(db, key, mode == "tip" and "price" or "tip", now, period.secs)
   if other and other.price then
-    lines[#lines + 1] = ("|cffaaaaaa%s: %s (%d seen)|r"):format(ModeLabel(key, mode == "tip" and "price" or "tip")[1], ns.Money(other.price), other.n)
+    lines[#lines + 1] = ("|cffaaaaaa%s%s: %s (%d seen)|r"):format(ModeLabel(key, mode == "tip" and "price" or "tip")[3]:sub(1, 1):upper(), ModeLabel(key, mode == "tip" and "price" or "tip")[3]:sub(2), ns.Money(other.price), other.n)
   end
   ui.stats:SetText(table.concat(lines, "\n"))
   ShowGraph(Market.Series(db, key, mode, now, period.secs, period.slices))
@@ -413,13 +414,24 @@ local function Build()
   ui.name = Text(d, "GameFontNormalLarge", 48, -4, 400)
   ui.kind = Text(d, "GameFontDisableSmall", 48, -26, 400)
 
+  -- Two rows of radio buttons: the period, and who brings the mats.
+  local function Radio(x, y, text, onClick)
+    local b = CreateFrame("CheckButton", nil, d, "UIRadioButtonTemplate")
+    b:SetSize(18, 18); b:SetPoint("TOPLEFT", x, y)
+    b.label = Text(d, "GameFontHighlightSmall", x + 20, y - 3)
+    b.label:SetText(text)
+    b:SetScript("OnClick", function(self) self:SetChecked(true); onClick() end)
+    return b
+  end
+  Text(d, "GameFontNormalSmall", 0, -53):SetText("Period:")
   ui.periodBtns = {}
   for i, p in ipairs(PERIODS) do
-    ui.periodBtns[i] = Button(d, p.key, 48, (i - 1) * 50, -50, function() state.period = i; Refresh() end)
+    ui.periodBtns[i] = Radio(60 + (i - 1) * 58, -50, p.key, function() state.period = i; Refresh() end)
   end
+  ui.modeLabel = Text(d, "GameFontNormalSmall", 0, -75)
   ui.modeBtns = {
-    tip = Button(d, MATS.tip[1], 100, 230, -50, function() state.mode = "tip"; Refresh() end),
-    price = Button(d, MATS.price[1], 100, 332, -50, function() state.mode = "price"; Refresh() end),
+    tip = Radio(60, -72, MATS.tip[1], function() state.mode = "tip"; Refresh() end),
+    price = Radio(176, -72, MATS.price[1], function() state.mode = "price"; Refresh() end),
   }
   for _, b in pairs(ui.modeBtns) do -- what each means, on hover
     b:SetScript("OnEnter", function(self)
@@ -427,7 +439,7 @@ local function Build()
     end)
     b:SetScript("OnLeave", function() GameTooltip:Hide() end)
   end
-  ui.stats = Text(d, "GameFontHighlight", 0, -82, 460)
+  ui.stats = Text(d, "GameFontHighlight", 0, -100, 460)
   ui.stats:SetSpacing(3)
 
   local g = CreateFrame("Frame", nil, d)

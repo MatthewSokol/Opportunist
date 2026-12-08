@@ -55,14 +55,16 @@ if SCENARIO == "market" then
   local stats = ui.stats:GetText()
   EXPECT("shows the market price", stats:find("Market price", 1, true) ~= nil, stats)
   EXPECT("shows buyers and sellers", stats:find("Buyers (WTB):|r 4g typical, 3 seen", 1, true) and stats:find("Sellers (WTS):|r 6g", 1, true), stats)
-  EXPECT("shows the seller's mats price too", stats:find("Seller's mats: 55g", 1, true) ~= nil, stats)
+  EXPECT("shows the seller's mats price too", stats:find("With the seller's mats: 55g", 1, true) ~= nil, stats)
   EXPECT("icon is the arcanite bar", ui.icon.thing and ui.icon.thing.item == 12360)
   local dots = 0
   for _, d in ipairs(ui.lines.price.dots) do if d:IsShown() then dots = dots + 1 end end
   EXPECT("graph plots the price", dots >= 1, dots)
   for i, b in ipairs(ui.periodBtns) do CLICK(b, "period " .. i) end
   EXPECT("period buttons switch", state.period == 4)
+  EXPECT("the chosen period's radio is on, the others off", ui.periodBtns[4]:GetChecked() and not ui.periodBtns[1]:GetChecked())
   CLICK(ui.modeBtns.price, "seller brings mats")
+  EXPECT("seller radio on", ui.modeBtns.price:GetChecked() and not ui.modeBtns.tip:GetChecked())
   EXPECT("seller's mats view", state.mode == "price" and ui.stats:GetText():find("55g", 1, true) ~= nil, ui.stats:GetText())
   CLICK(ui.sortBtn, "sort")
   EXPECT("sort switches", state.sort == "moves")

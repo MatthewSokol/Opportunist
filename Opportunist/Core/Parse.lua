@@ -59,6 +59,9 @@ local MATS = {
   { "my mats", "buyer", ad = "seller" }, { "your mats", "seller", ad = "buyer" }, { "ur mats", "seller", ad = "buyer" },
   { "yo mats", "seller", ad = "buyer" }, { "w/o mats", "seller", ad = "buyer" }, { "without mats", "seller", ad = "buyer" },
 }
+-- Words for the work itself: whoever asks for a transmute or a craft brings what it's made from.
+local WORK = { "transmute", "transmutes", "transmuting", "xmute", "xmutes", "tm", "tms", "cd", "cds", "cooldown",
+  "craft", "crafts", "crafting", "crafter", "make", "makes", "making", "enchant", "enchants", "enchanting", "service" }
 function Parse.Mats(text, role)
   local best, bestLen
   for _, m in ipairs(MATS) do
@@ -89,13 +92,15 @@ function Parse.Message(raw)
   p.tipWord = any(TIP) ~= nil
   p.amount = Parse.Money(text)
   if text:find("no tip") or text:find("without tip") then p.amount, p.noTip = 0, true end
-  -- Who brings the mats: said outright, or else a tip means the buyer's and buying or selling the thing
-  -- itself ("WTS arcanite bar 50g") means the seller's. mode "tip" is a fee on the buyer's mats, "price" a
-  -- full price on the seller's.
+  -- Who brings the mats: said outright, or else asking for the work ("WTB arcanite xmute", "LF craft") or a
+  -- tip means the buyer's, and buying or selling the thing itself ("WTS arcanite bar 50g") the seller's.
+  -- mode "tip" is a fee on the buyer's mats, "price" a full price on the seller's.
   p.mats = Parse.Mats(text, p.role)
   if not p.mats then
     local trading = Parse.Has(text, "wtb") or Parse.Has(text, "wts") or Parse.Has(text, "selling")
-    p.mats = (trading and not p.tipWord) and "seller" or "buyer"
+    local work = false
+    for _, w in ipairs(WORK) do if Parse.Has(text, w) then work = true; break end end
+    p.mats = (trading and not p.tipWord and not work) and "seller" or "buyer"
     p.matsSaid = false
   else p.matsSaid = true end
   if p.amount then p.mode = p.mats == "seller" and "price" or "tip" end
