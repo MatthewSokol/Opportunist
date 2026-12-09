@@ -4,10 +4,12 @@
 local _, ns = ...
 local Market, Catalog = ns.Market, ns.Catalog
 
-local PERIODS = { { key = "24h", secs = 86400, slices = 24, ago = "24 hours ago" },
-  { key = "7d", secs = 7 * 86400, slices = 14, ago = "7 days ago" },
-  { key = "30d", secs = 30 * 86400, slices = 30, ago = "30 days ago" },
-  { key = "1y", secs = 365 * 86400, slices = 52, ago = "a year ago" } }
+-- tick: how the x axis labels its times (a date() format)
+local PERIODS = { { key = "24h", secs = 86400, slices = 24, tick = "%H:%M" },
+  { key = "7d", secs = 7 * 86400, slices = 14, tick = "%a %d" },
+  { key = "30d", secs = 30 * 86400, slices = 30, tick = "%b %d" },
+  { key = "1y", secs = 365 * 86400, slices = 52, tick = "%b '%y" } }
+local TICKS = { 0, 0.25, 0.5, 0.75, 1 } -- where the x axis has a label, as a share of the period
 local MATS = {
   tip = { "Buyer", "The buyer hands over the materials and pays a fee for the work.", "with the buyer's mats" },
   price = { "Seller", "The crafter supplies the materials: a full price.", "with the seller's mats" },
@@ -282,7 +284,10 @@ local function ShowGraph(series)
   end
   ui.yTop:SetText(top > 0 and ns.Money(math.floor(top)) or "")
   ui.yMid:SetText(top > 0 and ns.Money(math.floor(top / 2)) or "")
-  ui.xLeft:SetText(PERIODS[state.period].ago)
+  local period, now = PERIODS[state.period], Now()
+  for i, frac in ipairs(TICKS) do
+    ui.ticks[i]:SetText(frac == 1 and "now" or date(period.tick, now - math.floor(period.secs * (1 - frac))))
+  end
   ui.noData:SetShown(top == 0)
 end
 
@@ -464,12 +469,21 @@ local function Build()
   end
   ui.yTop = g:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall"); ui.yTop:SetPoint("TOPLEFT", g, "TOPRIGHT", 4, 0)
   ui.yMid = g:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall"); ui.yMid:SetPoint("LEFT", g, "RIGHT", 4, 0)
-  ui.xLeft = g:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall"); ui.xLeft:SetPoint("TOPLEFT", g, "BOTTOMLEFT", 0, -2)
-  local now = g:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall"); now:SetPoint("TOPRIGHT", g, "BOTTOMRIGHT", 0, -2)
-  now:SetText("now")
+  -- x axis: a time under each tick, a faint line up from the inner ones
+  ui.ticks = {}
+  for i, frac in ipairs(TICKS) do
+    local x = GRAPH_W * frac
+    local label = g:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
+    label:SetPoint(frac == 0 and "TOPLEFT" or frac == 1 and "TOPRIGHT" or "TOP", g, "BOTTOMLEFT", x, -2)
+    ui.ticks[i] = label
+    if frac > 0 and frac < 1 then
+      local grid = Tex(g, "BORDER", { 1, 1, 1 }, 0.08)
+      grid:SetWidth(1); grid:SetPoint("BOTTOMLEFT", x, 0); grid:SetPoint("TOP")
+    end
+  end
   ui.noData = g:CreateFontString(nil, "ARTWORK", "GameFontDisable"); ui.noData:SetPoint("CENTER")
   ui.noData:SetText("No data in this period")
-  local legend = g:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall"); legend:SetPoint("TOP", g, "BOTTOM", 0, -2)
+  local legend = g:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall"); legend:SetPoint("TOP", g, "BOTTOM", 0, -16)
   legend:SetText("|cffffd100market price|r   |cff4ce64cbuyers bid (WTB)|r   |cffff5959sellers ask (WTS)|r")
 
   win:SetScript("OnShow", Refresh)

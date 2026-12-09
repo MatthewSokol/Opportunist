@@ -4,6 +4,10 @@ All notable changes to Opportunist. The format follows [Keep a Changelog](https:
 
 ## [Unreleased]
 
+### Changed
+
+- **Dated graph axis:** the market graph labels its x axis with times or dates (hours for 24h, days for 7d and 30d, months for 1y), with faint lines up from each.
+
 ## [0.1.1] - 2026-12-08
 
 ### Added
