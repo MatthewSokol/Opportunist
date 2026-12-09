@@ -4,6 +4,8 @@ All notable changes to Opportunist. The format follows [Keep a Changelog](https:
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-08
+
 ### Changed
 
 - **This city by default:** "Furthest away" starts at this city, and this city now includes Trade: a Trade post counts when its poster is known to be here (they spoke in this city's General, say or yell, or were visible, in the last 10 minutes, or the friends list or guild roster puts them here). Kept in memory only. Saved settings on the old default (any city) move to this city once.
