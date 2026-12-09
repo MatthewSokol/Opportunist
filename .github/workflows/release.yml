@@ -87,7 +87,9 @@ jobs:
           notes="dist/Opportunist-$VERSION-changelog.md"
           { cat "$notes"; echo; echo "CurseForge file: $FILE_ID"; } > dist/github-release.md
           pre=--prerelease; [ "${CF_RELEASE_TYPE:-release}" = release ] && pre=
-          gh release create "$GITHUB_REF_NAME" "dist/Opportunist-$VERSION.zip" --title "Opportunist $VERSION" --notes-file dist/github-release.md $pre
+          # Mod Todo tells an alpha from a Beta by "(Alpha)" in the title.
+          title="Opportunist $VERSION"; [ "$CF_RELEASE_TYPE" = alpha ] && title="$title (Alpha)"
+          gh release create "$GITHUB_REF_NAME" "dist/Opportunist-$VERSION.zip" --title "$title" --notes-file dist/github-release.md $pre
           echo "CurseForge file: $FILE_ID (kept in the $GITHUB_REF_NAME GitHub release for promote.yml)" >> "$GITHUB_STEP_SUMMARY"
       - name: What's left for you
         if: github.ref_type == 'tag'

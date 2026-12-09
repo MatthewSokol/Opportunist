@@ -4,6 +4,22 @@ All notable changes to Opportunist. The format follows [Keep a Changelog](https:
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-08
+
+### Added
+
+- **Cooldowns for the AH:** in a city, when a cooldown is ready (Arcanite, Mooncloth, the Salt Shaker...) and buying its mats, crafting it and posting what it makes beats a customer's trade tip for it by your threshold (5g by default, after the AH's 5% cut), and you have the gold for the missing mats, Opportunist tells you what to buy, what to post and at what price. It reminds you again after 4 hours (configurable). Prices come from Auctionator or TSM. `/opp cd` lists every cooldown with its numbers. It only tells you: buying, crafting and posting stay yours.
+
+### Changed
+
+- **Clearer market controls:** the period and the mats are radio buttons ("Period: 24h 7d 30d 1y", "Mats from: Buyer Seller"), so the one in use is plain to see.
+
+### Fixed
+
+- **Asking for the work means the buyer's mats:** "WTB arcanite xmute 5g" or "WTS transmutes 3g" is a fee on the buyer's mats, not a full price; only buying or selling the thing itself (with no word of the work) is on the seller's.
+
+## [0.1.0] - 2026-12-08
+
 ### Added
 
 - **Opportunist addon:** saved settings, `/opp` and `/opportunist` commands, and chat logging (off, basic or verbose; off by default).
@@ -22,9 +38,6 @@ All notable changes to Opportunist. The format follows [Keep a Changelog](https:
 - **Settings page** (Esc > Options > AddOns > Opportunist, or `/opp`): what to look for, how far out of your way, which channels, minimum tips, the reaction for each market band, auto-send and its guards, and the whisper texts.
 - **Market trends:** the market now keeps a year of tips (older than a month folded into weekly medians), and `/opp market` shows each service's median over 24 hours, 7 days, 30 days and a year, each with its change against the period before. `/opp market trend [24h, 7d, 30d or 1y]` lists the biggest movers. Every character on your account adds to the same market.
 - **Market window:** `/opp market` opens a window instead of printing to chat: every service seen, a search, sorting by most seen or biggest moves, and for the chosen one its icon (hover for the tooltip, shift-click to link it), the market price with its change, what buyers bid and sellers ask, the range, a suggested minimum tip, and a graph over 24 hours, 7 days, 30 days or a year.
-- **Cooldowns for the AH:** in a city, when a cooldown is ready (Arcanite, Mooncloth, the Salt Shaker...) and buying its mats, crafting it and posting what it makes beats a customer's trade tip for it by your threshold (5g by default, after the AH's 5% cut), and you have the gold for the missing mats, Opportunist tells you what to buy, what to post and at what price. It reminds you again after 4 hours (configurable). Prices come from Auctionator or TSM. `/opp cd` lists every cooldown with its numbers. It only tells you: buying, crafting and posting stay yours.
-- **Asking for the work means the buyer's mats:** "WTB arcanite xmute 5g" or "WTS transmutes 3g" is a fee on the buyer's mats, not a full price; only buying or selling the thing itself (with no word of the work) is on the seller's.
-- **Clearer market controls:** the period and the mats are radio buttons ("Period: 24h 7d 30d 1y", "Mats from: Buyer Seller"), so the one in use is plain to see.
 - **Market list by profession:** entries are grouped under their profession (Alchemy, Tailoring...), then Mage and Rogue, then crafted items whose profession isn't known; the detail says which ("Alchemy cooldown, makes [Arcanite Bar]"). A general ask is "Blacksmithing (general)" and shows how many asks were seen rather than a price, with its typical tip marked as a rough guide.
 - **Market window, cleaner:** the graph is three lines (market price, buyers' bids, sellers' asks); the mats buttons are just "Buyer's mats" and "Seller's mats" (hover for what they mean); and "Only what this character can do" narrows the list to its recipes, spells, class and professions (remembered).
 - **Services only:** Opportunist follows skills for hire, not goods changing hands. "LF someone crafting a mooncloth robe", "LF arcanite transmute, 3g tip" and "WTS transmutes, your mats" count; "WTS [Arcanist's Belt] 50g" and "WTB arcanite bar 50g" are item trades and are left out of the market and never make a card. A bare "LF arcanite 5g" can still make a card but doesn't count toward the market. Items saved by earlier builds are cleared once.
