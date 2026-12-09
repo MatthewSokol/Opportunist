@@ -7,6 +7,16 @@ for k, v in pairs(Rules.DEFAULTS) do ns.DEFAULTS[k] = v end
 ns.DEFAULTS.customerGrace = 900 -- seconds a customer stays a customer (grouping or trading with you)
 ns.DEFAULTS.requireRune = true  -- portals need a Rune of Portals in your bags
 
+-- "Furthest away" used to default to any city; now it's this city, which reads Trade posters known to be
+-- here. Builds before that saved the old default: move it once.
+ns.DEFAULTS.whereThisCity = false
+ns.OnLogin(function()
+  local db = ns.DB()
+  if db.whereThisCity then return end
+  if db.where.maxTier == "trade" then db.where.maxTier = "zone" end
+  db.whereThisCity = true
+end)
+
 local CITIES = { ["Orgrimmar"] = true, ["Undercity"] = true, ["Thunder Bluff"] = true, ["Stormwind City"] = true,
   ["Stormwind"] = true, ["Ironforge"] = true, ["Darnassus"] = true }
 local RUNE_OF_PORTALS, THIEVES_TOOLS, PICK_LOCK = 17032, 5060, 1804
@@ -50,18 +60,61 @@ end
 
 -- How close: you can see them (their GUID has a unit), they said it (say), same zone (General, yell,
 -- whisper), any city's Trade, or further.
-function ns.Tier(event, channel, guid)
-  if guid and UnitTokenFromGUID then
-    local ok, unit = pcall(UnitTokenFromGUID, guid)
-    if ok and unit then return "nearby" end
+-- Where players are: who has spoken in this zone's own chat (say, yell, General, Local Defense) or been
+-- visible in the last 10 minutes. In memory only, by first name, never saved.
+local here, HERE_FOR = {}, 600
+local function Visible(guid)
+  if not (guid and UnitTokenFromGUID) then return false end
+  local ok, unit = pcall(UnitTokenFromGUID, guid)
+  return ok and unit ~= nil
+end
+local function LocalChannel(event, channel)
+  if event == "CHAT_MSG_SAY" or event == "CHAT_MSG_YELL" then return true end
+  local c = (channel or ""):lower()
+  return event == "CHAT_MSG_CHANNEL" and (c:find("general") or c:find("localdefense")) ~= nil
+end
+function ns.NoteWhere(event, channel, sender, guid)
+  if LocalChannel(event, channel) or Visible(guid) then
+    local _, zone = ns.InCity()
+    here[ns.FirstName(sender)] = { zone = zone, t = GetTime() }
   end
+end
+
+-- The zone a friend or guild member is in, from the friends list or guild roster.
+local function ListedZone(name)
+  local first = ns.FirstName(name)
+  if C_FriendList and C_FriendList.GetNumFriends and C_FriendList.GetFriendInfoByIndex then
+    for i = 1, C_FriendList.GetNumFriends() or 0 do
+      local f = C_FriendList.GetFriendInfoByIndex(i)
+      if f and f.connected and ns.FirstName(f.name) == first then return f.area end
+    end
+  end
+  if IsInGuild and IsInGuild() and GetNumGuildMembers and GetGuildRosterInfo then
+    for i = 1, GetNumGuildMembers() or 0 do
+      local n, _, _, _, _, zone, _, _, online = GetGuildRosterInfo(i)
+      if online and ns.FirstName(n) == first then return zone end
+    end
+  end
+end
+
+-- Is this player in the zone you're in? true, false, or nil when nothing says.
+function ns.IsHere(name)
+  local _, zone = ns.InCity()
+  local seen = here[ns.FirstName(name)]
+  if seen and GetTime() - seen.t <= HERE_FOR then return seen.zone == zone end
+  local listed = ListedZone(name)
+  if listed and listed ~= "" then return listed == zone end
+end
+
+-- How far: nearby (visible, or /say), zone (this city: its own chat, a whisper, or a Trade or other
+-- channel poster known to be here), trade (another city, as far as anyone knows), world.
+function ns.Tier(event, channel, guid, sender)
+  if Visible(guid) then return "nearby" end
   if event == "CHAT_MSG_SAY" then return "nearby" end
   if event == "CHAT_MSG_YELL" or event == "CHAT_MSG_WHISPER" then return "zone" end
-  if event == "CHAT_MSG_CHANNEL" then
-    local c = (channel or ""):lower()
-    if c:find("trade") then return "trade" end
-    if c:find("general") or c:find("localdefense") then return "zone" end
-  end
+  if LocalChannel(event, channel) then return "zone" end
+  if sender and ns.IsHere(sender) then return "zone" end
+  if event == "CHAT_MSG_CHANNEL" and (channel or ""):lower():find("trade") then return "trade" end
   return "world"
 end
 

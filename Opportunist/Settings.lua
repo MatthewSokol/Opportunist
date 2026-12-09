@@ -7,7 +7,7 @@ local panel, category, built
 local refreshers = {}
 local function Refresh() for _, fn in ipairs(refreshers) do fn() end end
 
-local TIER_LABELS = { nearby = "Nearby (you can see them)", zone = "This city (General, yell, whisper)", trade = "Any city (Trade)", world = "Anywhere" }
+local TIER_LABELS = { nearby = "Nearby (you can see them)", zone = "This city (anyone known to be here, Trade included)", trade = "Any city (Trade)", world = "Anywhere" }
 local ACTION_LABELS = { auto = "Send by itself", popup = "Card with Send", chat = "Chat line only", ignore = "Ignore" }
 local ACTION_TIPS = {
   auto = "Whisper them without a click, when auto-send is on and every guard passes. Otherwise a card.",

@@ -126,6 +126,16 @@ if SCENARIO == "conditions" then
   STUB.zone = "Durotar"; EXPECT("Durotar isn't", NS.InCity() == false); STUB.zone = "Orgrimmar"
   EXPECT("trade tier", NS.Tier("CHAT_MSG_CHANNEL", "Trade - City", "g1") == "trade")
   EXPECT("general is the zone", NS.Tier("CHAT_MSG_CHANNEL", "General - Orgrimmar", "g1") == "zone")
+  EXPECT("this city is the default", NS.DB().where.maxTier == "zone")
+  EXPECT("a Trade poster nobody has placed is in some city", NS.Tier("CHAT_MSG_CHANNEL", "Trade - City", "g7", "Farwen") == "trade")
+  FIRE("CHAT_MSG_CHANNEL", "anyone know where the bank is", "Farwen-Forever", "", "", "", "", 0, 0, "General - Orgrimmar", 0, 0, "g7")
+  EXPECT("after General here, their Trade post is this city", NS.Tier("CHAT_MSG_CHANNEL", "Trade - City", "g7", "Farwen") == "zone")
+  STUB.zone = "Undercity"
+  EXPECT("seen in another city: not this one", NS.Tier("CHAT_MSG_CHANNEL", "Trade - City", "g7", "Farwen") == "trade")
+  STUB.zone = "Orgrimmar"
+  STUB.friends = { "Pal" }
+  EXPECT("a friend with no area: unknown", NS.IsHere("Pal") == nil)
+  STUB.friends = {}
   STUB.visible = { g1 = "nameplate3" }
   EXPECT("visible means nearby", NS.Tier("CHAT_MSG_CHANNEL", "Trade - City", "g1") == "nearby")
   EXPECT("solo", NS.Solo() == true)
@@ -155,6 +165,7 @@ end
 if SCENARIO == "react" then
   OpportunistCharDB.recipes[17187] = { name = "Transmute: Arcanite", output = 12360, prof = "alchemy", cd = "arcanite" }
   STUB.class = "WARRIOR"
+  OpportunistDB.where.maxTier = "trade" -- these Trade posters haven't been placed in this city
   -- a market: three asks around 4g
   local function chat(msg, who, channel, guid, event)
     return NS.HandleMessage(event or "CHAT_MSG_CHANNEL", msg, who, channel or "Trade - City", guid)

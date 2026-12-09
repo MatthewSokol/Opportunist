@@ -55,6 +55,9 @@ tag: **[beta]** rows must pass before a CurseForge Beta, **[release]** rows befo
 - 2.3.3.1 [beta] With Auctionator (or TSM) and AH data: open your profession window once, then `/opp cd` lists each cooldown with ready or hours left, and its AH profit against the trade tip (or why not: no prices, can't pay). *journal: recipes-read*
 - 2.3.3.2 [release] In a city with a cooldown ready, the money for its mats and an AH profit that beats the trade tip by your threshold: a screen notice says what to buy, what to post and at what price; it doesn't repeat for 4 hours. *journal: cd-profit*
 - 2.3.3.3 [backlog] Settings > Cooldowns for the AH: unticking stops the notice; a higher threshold (like 100g) stops it too.
+- 2.3.6.1 [beta] Settings > How far out of your way: "Furthest away" reads "This city (anyone known to be here, Trade included)". On a character whose setting was "Any city", it moves to this city once after the update.
+- 2.3.6.2 [beta] In a city with Trade busy: a Trade ask from someone who also spoke in this city's General (or is standing in view, or is a friend or guildie here) gets a card; one from someone nobody has placed doesn't, and `/opp why` says "too far: trade".
+- 2.3.2.10 [beta] The market graph's x axis has five labels: hours for 24h, days for 7d and 30d, months for 1y, "now" at the right; the color key sits below them.
 - 2.3.2.5 [release] After an evening in Trade: no plain item sales ("WTS [some gear] 50g") show in the market window; crafting asks do.
 - 2.3.2.3 [backlog] A card for "LF arcanite bar 50g, no mats" says "offers 50g with your mats" and compares it with the seller's-mats market, not the tip.
 - 2.3.3 [beta] `/opp share` says "send to Friends and guild, accept from Friends and guild"; the settings page has a Market sharing section with both dropdowns, and a change there shows in `/opp share`.

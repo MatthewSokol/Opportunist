@@ -53,6 +53,7 @@ function ns.HandleMessage(event, msg, sender, channel, guid, test)
   local db = ns.DB()
   if not (db and db.enabled) or type(msg) ~= "string" or type(sender) ~= "string" then return end
   if ns.FirstName(sender) == ns.FirstName(UnitName("player")) and not test then return end
+  ns.NoteWhere(event, channel, sender, guid) -- before matching: anyone's chat says where they are
   local kind = ChannelKind(event, channel)
   local p = Parse.Message(msg)
   local matches = Match.Find(p, ns.Known())
@@ -76,7 +77,7 @@ function ns.Judge(event, p, matches, msg, sender, channel, guid, kind, test)
       local ready, why = ns.Ready(m)
       -- An offer is judged against the market for the same mats: a fee on their mats, or a full price on yours.
       local o = { match = m, offer = p.amount, fullPrice = p.mode == "price", noTip = p.noTip, stats = ns.MarketStats(m.key, p.mode),
-        tier = ns.Tier(event, channel, guid), solo = ns.Solo(), ready = ready, readyWhy = why, inCity = ns.InCity(), busy = ns.Busy() }
+        tier = ns.Tier(event, channel, guid, sender), solo = ns.Solo(), ready = ready, readyWhy = why, inCity = ns.InCity(), busy = ns.Busy() }
       local d = Rules.Decide(o, db)
       local entry = { label = m.label, action = d.action, why = d.why or d.autoWhy, band = d.band }
       Remember(entry)

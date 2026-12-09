@@ -15,7 +15,7 @@ Rules.ACTIONS = { "auto", "popup", "chat", "ignore" }
 Rules.DEFAULTS = {
   onlyCooldowns = false,
   watch = { cd = true, craft = true, generic = false, water = true, ports = true, lockpick = true },
-  where = { requireCity = true, maxTier = "trade", requireSolo = true, requireReady = true },
+  where = { requireCity = true, maxTier = "zone", requireSolo = true, requireReady = true },
   minTip = { cd = 0, craft = 0, generic = 0, water = 0, ports = 0, lockpick = 0 },
   tipOverrides = {},
   react = { above = "auto", at = "popup", below = "popup", unknown = "popup", underMin = "ignore" },
