@@ -41,7 +41,7 @@ function ns.MarketStats(key, mode, window) return Market.Stats(ns.DB().market, k
 function ns.MarketText(stats)
   if not stats then return "no market yet" end
   if stats.n < Market.MIN_N then return ("no market yet (%d seen)"):format(stats.n) end
-  return ("%s (%d seen, %s-%s)"):format(ns.Money(stats.price), stats.n, ns.Money(stats.p25), ns.Money(stats.p75))
+  return ("%s (%d seen, %s-%s)"):format(ns.Rough(stats.price), stats.n, ns.Rough(stats.p25), ns.Rough(stats.p75))
 end
 
 -- /opp market opens the market window (MarketWindow.lua); a word searches it, "trend" sorts by biggest moves.

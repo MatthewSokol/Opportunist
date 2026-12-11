@@ -231,7 +231,7 @@ local function ShowList()
       r.icon:SetTexture(Icon(item.thing))
       if item.header then r.price:SetText("")
       elseif item.thing.general then r.price:SetText(("|cffaaaaaa%d asks|r"):format(item.n)) -- mixed items: no one price
-      else r.price:SetText(item.stats and item.stats.price and ns.Money(item.stats.price) or "") end
+      else r.price:SetText(item.stats and item.stats.price and ns.Rough(item.stats.price) or "") end
       r.sel:SetShown(item.key == state.key)
       r:Show()
     else rowKey[r] = nil; r:Hide() end
@@ -282,8 +282,8 @@ local function ShowGraph(series)
       end
     end
   end
-  ui.yTop:SetText(top > 0 and ns.Money(math.floor(top)) or "")
-  ui.yMid:SetText(top > 0 and ns.Money(math.floor(top / 2)) or "")
+  ui.yTop:SetText(top > 0 and ns.Rough(math.floor(top)) or "")
+  ui.yMid:SetText(top > 0 and ns.Rough(math.floor(top / 2)) or "")
   local period, now = PERIODS[state.period], Now()
   for i, frac in ipairs(TICKS) do
     ui.ticks[i]:SetText(frac == 1 and "now" or date(period.tick, now - math.floor(period.secs * (1 - frac))))
@@ -320,22 +320,22 @@ local function ShowDetail()
   else
     local few = st.n < Market.MIN_N and "  |cffaaaaaa(too few to trust yet)|r" or ""
     if thing.general then -- many different items: only a rough guide, not a price
-      lines[#lines + 1] = ("|cffffd100Typical tip on a general %s ask: %s|r   %s%s"):format(thing.general:lower(), ns.Money(st.price),
+      lines[#lines + 1] = ("|cffffd100Typical tip on a general %s ask: %s|r   %s%s"):format(thing.general:lower(), ns.Rough(st.price),
         change and (Change(change) .. " on the " .. period.key .. " before") or "", few)
       lines[#lines + 1] = "|cffaaaaaaThese asks are for different items, so it's only a rough guide.|r"
     else
-      lines[#lines + 1] = ("|cffffd100Market price: %s|r   %s%s"):format(ns.Money(st.price), change and (Change(change) .. " on the " .. period.key .. " before") or "", few)
+      lines[#lines + 1] = ("|cffffd100Market price: %s|r   %s%s"):format(ns.Rough(st.price), change and (Change(change) .. " on the " .. period.key .. " before") or "", few)
     end
-    lines[#lines + 1] = ("|cff4ce64cBuyers (WTB):|r %s"):format(st.bid and ("%s typical, %d seen"):format(ns.Money(st.bid), st.bidN) or "none seen")
-    lines[#lines + 1] = ("|cffff5959Sellers (WTS):|r %s"):format(st.offer and ("%s typical, %d seen"):format(ns.Money(st.offer), st.offerN) or "none seen")
-    lines[#lines + 1] = ("Range %s to %s, middle half %s to %s"):format(ns.Money(st.low), ns.Money(st.high), ns.Money(st.p25), ns.Money(st.p75))
+    lines[#lines + 1] = ("|cff4ce64cBuyers (WTB):|r %s"):format(st.bid and ("%s typical, %d seen"):format(ns.Rough(st.bid), st.bidN) or "none seen")
+    lines[#lines + 1] = ("|cffff5959Sellers (WTS):|r %s"):format(st.offer and ("%s typical, %d seen"):format(ns.Rough(st.offer), st.offerN) or "none seen")
+    lines[#lines + 1] = ("Range %s to %s, middle half %s to %s"):format(ns.Rough(st.low), ns.Rough(st.high), ns.Rough(st.p25), ns.Rough(st.p75))
     local suggest = mode == "tip" and Market.Suggest(st)
-    if suggest then lines[#lines + 1] = ("Suggested minimum tip: %s  (/opp tip ... suggest)"):format(ns.Money(suggest)) end
+    if suggest then lines[#lines + 1] = ("Suggested minimum tip: %s  (/opp tip ... suggest)"):format(ns.Rough(suggest)) end
     if st.shared > 0 then lines[#lines + 1] = ("%d of these came from other Opportunist players."):format(st.shared) end
   end
   local other = Market.Stats(db, key, mode == "tip" and "price" or "tip", now, period.secs)
   if other and other.price then
-    lines[#lines + 1] = ("|cffaaaaaa%s%s: %s (%d seen)|r"):format(ModeLabel(key, mode == "tip" and "price" or "tip")[3]:sub(1, 1):upper(), ModeLabel(key, mode == "tip" and "price" or "tip")[3]:sub(2), ns.Money(other.price), other.n)
+    lines[#lines + 1] = ("|cffaaaaaa%s%s: %s (%d seen)|r"):format(ModeLabel(key, mode == "tip" and "price" or "tip")[3]:sub(1, 1):upper(), ModeLabel(key, mode == "tip" and "price" or "tip")[3]:sub(2), ns.Rough(other.price), other.n)
   end
   ui.stats:SetText(table.concat(lines, "\n"))
   ShowGraph(Market.Series(db, key, mode, now, period.secs, period.slices))

@@ -144,3 +144,17 @@ describe("Market price from bids and offers", function()
     assert.truthy(series[7].stats); assert.is_nil(series[1].stats)
   end)
 end)
+
+describe("Market.Round", function()
+  it("keeps 3 significant figures", function()
+    assert.equals(165000, Market.Round(164723)) -- 16g 47s 23c -> 16g 50s
+    assert.equals(42400, Market.Round(42350))   -- 4g 23s 50c -> 4g 24s
+    assert.equals(1250000, Market.Round(1253300)) -- 125g 33s -> 125g
+    assert.equals(5000, Market.Round(5000))     -- 50s stays
+    assert.equals(87, Market.Round(87))         -- small amounts stay exact
+  end)
+  it("takes other precisions and leaves nothing alone", function()
+    assert.equals(160000, Market.Round(164723, 2))
+    assert.is_nil(Market.Round(nil)); assert.equals(0, Market.Round(0))
+  end)
+end)

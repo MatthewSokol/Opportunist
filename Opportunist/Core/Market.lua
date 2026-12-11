@@ -159,6 +159,16 @@ function Market.Stats(store, key, mode, now, window, upto)
   return s
 end
 
+-- A market figure to `sig` significant figures (default 3), so an estimate isn't shown to the copper:
+-- 16g 47s 23c -> 16g 50s, 4g 23s 50c -> 4g 24s, 125g 33s -> 125g.
+function Market.Round(c, sig)
+  if not c or c <= 0 then return c end
+  sig = sig or 3
+  local step, limit = 1, 10 ^ sig
+  while c >= limit * step do step = step * 10 end
+  return math.floor(c / step + 0.5) * step
+end
+
 -- The market over `window` cut into `slices` equal periods, oldest first: { { from, to, stats or nil } }.
 function Market.Series(store, key, mode, now, window, slices)
   local out, len = {}, window / slices

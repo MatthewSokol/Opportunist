@@ -27,7 +27,7 @@ end
 local function Summary(opp)
   local d, p = opp.decision, opp.p
   local offer = p.noTip and "no tip" or (p.amount and ("offers " .. ns.Money(p.amount) .. (p.mode == "price" and " with your mats" or ""))) or "no amount said"
-  local parts = { offer, Rules.Describe(d, opp.stats, ns.Money), d.tier }
+  local parts = { offer, Rules.Describe(d, opp.stats, ns.Rough), d.tier }
   if d.underMin then parts[#parts + 1] = "under your minimum " .. ns.Money(d.minTip) end
   if d.autoWhy then parts[#parts + 1] = "not sent: " .. d.autoWhy end
   return table.concat(parts, " - ")

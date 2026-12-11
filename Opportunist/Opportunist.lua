@@ -32,6 +32,9 @@ function ns.Log(level, fmt, ...)
 end
 
 -- 35000 -> "3g 50s"; nil -> "?"
+-- A market estimate, to 3 significant figures (see Market.Round).
+function ns.Rough(c) return ns.Money(c and ns.Market.Round(c)) end
+
 function ns.Money(c)
     if not c then return "?" end
     c = math.floor(c + 0.5)
