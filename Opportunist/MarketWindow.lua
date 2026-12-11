@@ -181,7 +181,7 @@ ns.MarketGroup = Group
 local function BuildList()
   local period = PERIODS[state.period]
   local recipes, now = ns.CharDB().recipes, Now()
-  list = {}
+  list, state.total = {}, 0
   local known, mine = ns.Known(), ns.DB().marketMine
   for _, row in ipairs(Market.Keys(ns.DB().market, now, period.secs)) do
     if mine and not CanDo(row.key, known) then row = nil end
@@ -194,6 +194,7 @@ local function BuildList()
       local _, change = Market.Trend(ns.DB().market, row.key, mode, now, period.secs)
       list[#list + 1] = { key = row.key, label = label, thing = thing, mode = mode, stats = mode == "tip" and row.stats or row.full,
         n = row.n, change = change, group = Group(row.key, recipes) }
+      state.total = state.total + row.n
     end
     end
   end
@@ -240,6 +241,7 @@ local function ShowList()
   ui.empty:SetShown(#list == 0)
   ui.empty:SetText(ns.DB().marketMine and "Nothing seen yet for what this character can do." or "Nothing seen yet. Spend some time in a city with Trade chat.")
   ui.mine:SetChecked(ns.DB().marketMine)
+  ui.total:SetText(("Total data points: %d (last %s)"):format(state.total or 0, PERIODS[state.period].key))
 end
 
 local function Pick(key)
@@ -251,6 +253,32 @@ end
 -- The graph: three lines over the period, gold for the market price, green for what buyers bid (WTB), red
 -- for what sellers ask (WTS). Each slice with data is a dot; dots are joined across empty slices.
 local SERIES = { { "price", GOLD, 2.5 }, { "bid", GREEN, 1.5 }, { "offer", RED, 1.5 } }
+local hitData = {} -- [hover column] = its slice of the series
+
+-- "Dec 08 14:00 to 15:00": a slice's time span, in the period's tick format.
+local function Span(s)
+  local fmt = PERIODS[state.period].tick
+  local a, b = date(fmt, s.from), date(fmt, s.to)
+  return a == b and a or (a .. " to " .. b)
+end
+
+local function ShowSliceTip(hit)
+  local s = hitData[hit]
+  if not s then return end
+  GameTooltip:SetOwner(hit, "ANCHOR_RIGHT")
+  GameTooltip:AddLine(Span(s))
+  local st = s.stats
+  if not st then
+    GameTooltip:AddLine("No data points", 0.6, 0.6, 0.6)
+  else
+    local text = ("%s from %d data point%s"):format(ns.Rough(st.price), st.n, st.n == 1 and "" or "s")
+    ui.lastTip = text -- for the smoke tests
+    GameTooltip:AddDoubleLine("Market price", text, GOLD[1], GOLD[2], GOLD[3], 1, 1, 1)
+    if st.bid then GameTooltip:AddDoubleLine("Buyers bid (WTB)", ("%s from %d"):format(ns.Rough(st.bid), st.bidN), GREEN[1], GREEN[2], GREEN[3], 1, 1, 1) end
+    if st.offer then GameTooltip:AddDoubleLine("Sellers ask (WTS)", ("%s from %d"):format(ns.Rough(st.offer), st.offerN), RED[1], RED[2], RED[3], 1, 1, 1) end
+  end
+  GameTooltip:Show()
+end
 local function ShowGraph(series)
   local top = 0
   for _, s in ipairs(series) do
@@ -281,6 +309,11 @@ local function ShowGraph(series)
         lastX, lastY = x, y
       end
     end
+  end
+  for i, hit in ipairs(ui.hits) do
+    hitData[hit] = series[i]
+    hit:ClearAllPoints(); hit:SetPoint("BOTTOMLEFT", ui.graph, "BOTTOMLEFT", (i - 1) * slot, 0)
+    hit:SetSize(slot, GRAPH_H); hit:SetShown(series[i] ~= nil)
   end
   ui.yTop:SetText(top > 0 and ns.Rough(math.floor(top)) or "")
   ui.yMid:SetText(top > 0 and ns.Rough(math.floor(top / 2)) or "")
@@ -331,6 +364,7 @@ local function ShowDetail()
     lines[#lines + 1] = ("Range %s to %s, middle half %s to %s"):format(ns.Rough(st.low), ns.Rough(st.high), ns.Rough(st.p25), ns.Rough(st.p75))
     local suggest = mode == "tip" and Market.Suggest(st)
     if suggest then lines[#lines + 1] = ("Suggested minimum tip: %s  (/opp tip ... suggest)"):format(ns.Rough(suggest)) end
+    lines[#lines + 1] = ("%d data points in the last %s (hover the graph for each period's)"):format(st.n, period.key)
     if st.shared > 0 then lines[#lines + 1] = ("%d of these came from other Opportunist players."):format(st.shared) end
   end
   local other = Market.Stats(db, key, mode == "tip" and "price" or "tip", now, period.secs)
@@ -393,6 +427,7 @@ local function Build()
   win:EnableMouseWheel(true)
   win:SetScript("OnMouseWheel", function(_, delta) state.offset = state.offset - delta * 3; Refresh() end)
   ui.empty = Text(win, "GameFontDisable", 20, -112, 200)
+  ui.total = Text(win, "GameFontDisableSmall", 16, -440, 220)
   ui.empty:SetText("Nothing seen yet. Spend some time in a city with Trade chat.")
 
   -- right: the chosen thing
@@ -466,6 +501,16 @@ local function Build()
       end
     end
     ui.lines[def[1]] = set
+  end
+  -- Hover: one invisible column per period slice, with a tooltip of what went into it.
+  ui.hits = {}
+  for i = 1, 52 do
+    local hit = CreateFrame("Frame", nil, g)
+    hit:EnableMouse(true)
+    local hl = Tex(hit, "HIGHLIGHT", { 1, 1, 1 }, 0.08); hl:SetAllPoints()
+    hit:SetScript("OnEnter", ShowSliceTip)
+    hit:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    ui.hits[i] = hit
   end
   ui.yTop = g:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall"); ui.yTop:SetPoint("TOPLEFT", g, "TOPRIGHT", 4, 0)
   ui.yMid = g:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall"); ui.yMid:SetPoint("LEFT", g, "RIGHT", 4, 0)

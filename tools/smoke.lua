@@ -60,6 +60,12 @@ if SCENARIO == "market" then
   local dots = 0
   for _, d in ipairs(ui.lines.price.dots) do if d:IsShown() then dots = dots + 1 end end
   EXPECT("graph plots the price", dots >= 1, dots)
+  EXPECT("total data points shown", ui.total:GetText():find("Total data points: %d+ %(last 7d%)") ~= nil, ui.total:GetText())
+  EXPECT("the detail counts its data points", stats:find("data points in the last 7d", 1, true) ~= nil, stats)
+  local lastHit
+  for _, h in ipairs(ui.hits) do if h:IsShown() then lastHit = h end end
+  lastHit:GetScript("OnEnter")(lastHit)
+  EXPECT("hovering the newest period says how many points made it", ui.lastTip and ui.lastTip:find("from %d+ data point") ~= nil, ui.lastTip)
   for i, b in ipairs(ui.periodBtns) do CLICK(b, "period " .. i) end
   EXPECT("period buttons switch", state.period == 4)
   EXPECT("the chosen period's radio is on, the others off", ui.periodBtns[4]:GetChecked() and not ui.periodBtns[1]:GetChecked())

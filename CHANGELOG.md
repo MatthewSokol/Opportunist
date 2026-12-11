@@ -4,6 +4,14 @@ All notable changes to Opportunist. The format follows [Keep a Changelog](https:
 
 ## [Unreleased]
 
+### Added
+
+- **How much data:** the market window shows the total data points in the period under the list, and each thing's own count in its detail. Hover the graph: each period's tooltip gives its market price, bid and ask, and how many data points went into each.
+
+### Changed
+
+- **Rounder prices:** market estimates show 3 significant figures (16g 50s, not 16g 47s 23c), in the market window, cards and whispers. Tips you type stay exact.
+
 ## [0.1.2] - 2026-12-08
 
 ### Changed
