@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Opportunist
 ## Notes: Spots players in your city asking for a craft, cooldown, portal, water or lockpick you can do right now, judges their tip against the market, and lets you answer with one click.
-## Author: MatthewSokol
+## Author: ViperXpyro
 ## Version: @project-version@
 ## X-License: MIT
 ## SavedVariables: OpportunistDB
