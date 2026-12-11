@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Opportunist (Crafter Alerts)
 ## Notes: Spots trade chat requests for crafts, cooldowns, portals or water you can do right now, rates the tip against the market, and replies in one click.
-## Author: MatthewSokol
+## Author: ViperXpyro
 ## Version: @project-version@
 ## X-License: MIT
 ## X-Website: https://www.curseforge.com/projects/1860189
