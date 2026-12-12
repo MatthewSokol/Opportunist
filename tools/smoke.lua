@@ -1,5 +1,5 @@
 -- Drives the addon in tools/run.js's stubbed WoW (tools/wowstub.lua). One run per scenario below.
--- scenarios: basic market conditions react deals settings share cdprofit
+-- scenarios: basic market conditions react deals settings share cdprofit demo
 FIRE("ADDON_LOADED", "Opportunist")
 FIRE("PLAYER_LOGIN")
 FIRE("PLAYER_ENTERING_WORLD")
@@ -399,4 +399,72 @@ if SCENARIO == "cdprofit" then
   NS.CheckCooldownProfit()
   EXPECT("not while on cooldown", told() == 1, told())
   SLASH("cd")
+end
+
+if SCENARIO == "demo" then
+  -- The tour: every step runs on made-up data, nothing is sent or saved, and the guard refuses every action.
+  local function dump(t, seen)
+    if type(t) ~= "table" then return tostring(t) end
+    local keys = {}
+    for k in pairs(t) do keys[#keys + 1] = tostring(k) end
+    table.sort(keys)
+    local out = {}
+    for _, k in ipairs(keys) do
+      local v = t[k]; if v == nil then v = t[tonumber(k)] end
+      out[#out + 1] = k .. "=" .. dump(v)
+    end
+    return "{" .. table.concat(out, ",") .. "}"
+  end
+  db.log = "basic"
+  db.auto.enabled = true -- the player's real auto-send is on: the tour must still send nothing
+  local before, beforeChar = dump(OpportunistDB), dump(OpportunistCharDB)
+  SLASH("demo")
+  EXPECT("the tour starts on step 1", NS.demo and NS.demo.step == 1)
+  EXPECT("a card shows", OpportunistCard1 and OpportunistCard1:IsShown())
+  EXPECT("the panel shows beside it", OpportunistDemoPanel and OpportunistDemoPanel:IsShown())
+  EXPECT("cards carry the DEMO marker", NS.DemoMarked())
+  local demoLine = false
+  for _, l in ipairs(LOG) do if l:find("DEMO", 1, true) and l:find("Sample Buyer", 1, true) then demoLine = true end end
+  EXPECT("chat lines say DEMO", demoLine)
+  -- the guard: Send, Counter, Edit, the key binding and the slash command all refuse
+  CLICK(OpportunistCard1.send, "Send")
+  SLASH("send"); Opportunist_SendNewest("key"); SLASH("counter")
+  CLICK(OpportunistCard1.edit, "Edit")
+  EXPECT("no whisper sent", #STUB.sent == 0, #STUB.sent)
+  EXPECT("Edit opens nothing", STUB.opened == nil, STUB.opened)
+  EXPECT("Whisper refuses", NS.Whisper({ sender = "Sample Buyer", match = { label = "x", key = "cd:arcanite" } }, false, "click") == false)
+  local refused = false
+  for _, l in ipairs(LOG) do if l:find("Not in the tour: nothing is whispered", 1, true) then refused = true end end
+  EXPECT("the refusal says what Send would have whispered", refused)
+  for i = 2, #NS.DemoSteps() do
+    SLASH("demo next")
+    EXPECT("step " .. i .. " (" .. NS.DemoSteps()[i].key .. ")", NS.demo and NS.demo.step == i)
+  end
+  local auto, water, ahNote, mkt = false, false, false, false
+  for _, l in ipairs(LOG) do
+    if l:find("not sent: the tour never sends", 1, true) then auto = true end
+    if l:find("said yes to 2 stacks of water", 1, true) then water = true end
+    if l:find("Transmute: Arcanite is ready", 1, true) then ahNote = true end
+  end
+  EXPECT("auto-send step: the card says it wasn't sent", auto)
+  EXPECT("deals step: the yes notice", water)
+  EXPECT("cooldowns step: the AH notice", ahNote)
+  SLASH("demo market")
+  local _, list = NS.MarketWindowState()
+  for _, it in ipairs(list) do if it.key == "cd:arcanite" then mkt = true end end
+  EXPECT("market step: the made-up market lists arcanite", mkt and OpportunistMarketFrame:IsShown())
+  SLASH("log verbose"); SLASH("off"); SLASH("tip arcanite 9g")
+  NS.ShareObservation("cd:arcanite", "tip", "ask", 50000, 1, time()); TICK(60)
+  EXPECT("no addon messages", #STUB.addon == 0, #STUB.addon)
+  FIRE("CHAT_MSG_CHANNEL", "LF arcanite 5g tip", "Realbuyer-Realm", "", "2. Trade - City", "", "", 0, 2, "Trade - City")
+  EXPECT("real chat is paused", #NS.CardsShown() == 0)
+  SLASH("demo off")
+  EXPECT("the tour ends", NS.demo == nil and not OpportunistDemoPanel:IsShown())
+  EXPECT("no whisper sent at all", #STUB.sent == 0, #STUB.sent)
+  EXPECT("saved settings untouched", dump(OpportunistDB) == before)
+  EXPECT("saved character data untouched", dump(OpportunistCharDB) == beforeChar)
+  EXPECT("ns.DB is the saved table again", NS.DB() == OpportunistDB)
+  SLASH("demo back"); EXPECT("back with no tour starts it", NS.demo and NS.demo.step == 1)
+  SLASH("demo shots"); EXPECT("dev build: screenshot mode hides the marker", not NS.DemoMarked() and NS.demo.shots)
+  SLASH("demo off")
 end
