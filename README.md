@@ -53,6 +53,7 @@ saved).
 | `/opp` | Settings |
 | `/opp help` | Every command |
 | `/opp demo` | A two-minute tour of every feature (`next`, `back`, `off`, or a step: `market`, `cooldowns`...) |
+| `/opp whatsnew` | What's new in this version, with a button for the tour |
 | `/opp send`, `/opp counter`, `/opp dismiss` | Answer the newest card |
 | `/opp market [word]` | The market window: prices with buyer's or seller's mats, WTB and WTS, a graph |
 | `/opp market trend` | The market window, biggest moves first |

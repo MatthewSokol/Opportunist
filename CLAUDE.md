@@ -45,3 +45,6 @@ and the AH reminder pause. `/opp demo shots` (dev-only `DemoShots.lua`) hides th
 | `deals` | A water ask, then the "said yes" notice | Notice |
 | `cooldowns` | The AH notices and `/opp cd`, on made-up AH prices | - |
 | `settings` | The settings page (defaults), and how to start for real | Settings |
+
+Welcome and What's new: `Core/WhatsNew.lua` holds the highlights (add a version's lines at its candidate, from CHANGELOG;
+checked by `whatsnew_spec.lua`), `WhatsNewPopup.lua` shows them. `OpportunistDB.lastSeenVersion` is written on close.
