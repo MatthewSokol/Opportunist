@@ -35,6 +35,16 @@ For WoW Forever.
   trade for the box, or start conjuring because you're a stack short.
 - **Your recipes:** read from each profession window when you open it, cooldowns included (`/opp recipes`).
 
+## Screenshots
+
+![A card for an arcanite transmute ask, at market, with Send, Edit and Mute](docs/screenshots/cards.png)
+
+![An ask well under market: the card adds Counter](docs/screenshots/counter.png)
+
+![The market window: tips seen in chat, grouped by profession, with a line graph of the market price, buyers' bids and sellers' asks](docs/screenshots/market.png)
+
+![What's new after an update, with Take the tour](docs/screenshots/whatsnew.png)
+
 ## How to use it
 
 New here? Type `/opp demo` for a two-minute tour of every feature, with made-up requests and prices (nothing is sent or
