@@ -49,6 +49,8 @@ local function React(opp)
 end
 
 -- Handle one message. Returns the opportunity it reacted to, if any (for tests and /opp test).
+ns.Summary, ns.React = Summary, React -- the tour stages its cards through these
+
 function ns.HandleMessage(event, msg, sender, channel, guid, test)
   local db = ns.DB()
   if not (db and db.enabled) or type(msg) ~= "string" or type(sender) ~= "string" then return end
@@ -111,6 +113,7 @@ end, "/opp test [message] - run a message through Opportunist as if someone near
 
 local f = CreateFrame("Frame")
 f:SetScript("OnEvent", function(_, event, msg, sender, _, channelName, _, _, _, _, baseName, _, _, guid)
+  if ns.demo then return end -- paused during the tour
   if ns.IsSecret(msg, sender, channelName, baseName, guid) then return end
   local ok, err = pcall(ns.HandleMessage, event, msg, sender, baseName or channelName, guid)
   if not ok then ns.Log("basic", "|cffff4040error reading chat:|r %s", tostring(err)) end

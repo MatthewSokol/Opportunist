@@ -78,7 +78,9 @@ local function MakeCard(i)
     "Whisper them that you can do it, and what the going rate is.")
   c.counter:SetPoint("LEFT", c.send, "RIGHT", 4, 0)
   c.edit = Button(c, "Edit", 56, function()
-    ChatFrame_OpenChat("/w " .. c.opp.sender .. " " .. ns.MessageFor(c.opp, c.opp.decision.band == "below"))
+    local text = ns.MessageFor(c.opp, c.opp.decision.band == "below")
+    if ns.DemoBlocks(("nothing is whispered. Edit opens this in your chat box: \"%s\""):format(text)) then return end
+    ChatFrame_OpenChat("/w " .. c.opp.sender .. " " .. text)
   end, "Open the whisper in the chat box to change it before sending.")
   c.edit:SetPoint("LEFT", c.counter, "RIGHT", 4, 0)
   c.mute = Button(c, "Mute", 56, function()
@@ -89,6 +91,7 @@ local function MakeCard(i)
   c.mute:SetPoint("BOTTOMRIGHT", -8, 7)
   c.status = c:CreateFontString(nil, "OVERLAY", "GameFontGreenSmall")
   c.status:SetPoint("BOTTOMLEFT", 10, 11)
+  ns.AddDemoMark(c, "TOPRIGHT", -26, -9)
   return c
 end
 
@@ -129,6 +132,9 @@ function ns.ShowCard(opp)
   Refresh()
   if ns.DB().sound then PlaySound(SOUNDKIT and SOUNDKIT.TELL_MESSAGE or 3081) end
 end
+
+-- Take every card off screen (the tour, starting and ending).
+function ns.ClearCards() for i = #shown, 1, -1 do shown[i] = nil end; Refresh() end
 
 function ns.Newest() for _, o in ipairs(shown) do if not o.sent then return o end end end
 function ns.CardsShown() return shown end

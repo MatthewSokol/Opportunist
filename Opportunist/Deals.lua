@@ -16,7 +16,7 @@ local function Notice(text)
   ns.Print("%s", text)
   local raid, info, add = rawget(_G, "RaidWarningFrame"), rawget(_G, "ChatTypeInfo"), rawget(_G, "RaidNotice_AddMessage")
   if raid and add and info and info.RAID_WARNING then
-    add(raid, "Opportunist: " .. text, info.RAID_WARNING)
+    add(raid, "Opportunist" .. (ns.DemoMarked() and " (DEMO)" or "") .. ": " .. text, info.RAID_WARNING)
   end
 end
 ns.Notice = Notice
@@ -41,7 +41,7 @@ local function Agreed(deal)
     local have = ns.WaterStacks()
     local api = ns.DB().waterboy and rawget(_G, "WaterboyReimaginedAPI")
     local added = false
-    if api and type(api.AddTemporaryOrder) == "function" then
+    if api and type(api.AddTemporaryOrder) == "function" and not ns.DemoBlocks() then
       added = pcall(api.AddTemporaryOrder, who, want, 0, "Opportunist") and true or false
     end
     if have < want then
@@ -59,6 +59,7 @@ local function Agreed(deal)
   end
 end
 
+ns.DealAgreed = Agreed -- the tour shows the notice with it
 function ns.OnSent(opp) deals[ns.FirstName(opp.sender)] = { opp = opp, at = GetTime() } end
 
 local function DealWith(name)
@@ -75,7 +76,7 @@ end
 
 local f = CreateFrame("Frame")
 f:SetScript("OnEvent", function(_, event, msg, sender)
-  if ns.IsSecret(msg, sender) then return end
+  if ns.demo or ns.IsSecret(msg, sender) then return end -- paused during the tour
   if event == "CHAT_MSG_WHISPER" then
     local d = DealWith(sender)
     if d then ns.NoteCustomer(sender); if ns.IsYes(msg) then Agreed(d) end end

@@ -121,6 +121,10 @@ end
 local function Known(id) return (IsPlayerSpell and IsPlayerSpell(id)) or (IsSpellKnown and IsSpellKnown(id)) end
 
 local function CooldownLeft(recipeID)
+  if ns.demo then -- the tour's made-up cooldowns, not this character's spells
+    local t = ns.CharDB().cdReady[recipeID]
+    return t and math.max(0, t - time()) or 0
+  end
   local start, duration
   local C_Spell = rawget(_G, "C_Spell")
   if C_Spell and C_Spell.GetSpellCooldown then

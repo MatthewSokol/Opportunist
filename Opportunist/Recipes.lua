@@ -85,6 +85,7 @@ ns.ScanRecipes = Scan
 
 -- What Core/Match needs to know about this character.
 function ns.Known()
+  if ns.demo then return ns.demo.known end -- the tour's made-up mage alchemist
   local cdb = ns.CharDB()
   local class = select(2, UnitClass("player"))
   local water = 0 -- the level of the best water this character conjures

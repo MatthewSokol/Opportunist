@@ -25,9 +25,10 @@ ns.LOG_LEVELS = { "off", "basic", "verbose" }
 
 function ns.Print(fmt, ...)
     local msg = select("#", ...) > 0 and fmt:format(...) or fmt
-    DEFAULT_CHAT_FRAME:AddMessage(PREFIX .. msg)
+    DEFAULT_CHAT_FRAME:AddMessage(PREFIX .. (ns.DemoMarked() and "|cffff4040DEMO|r " or "") .. msg)
 end
 function ns.Log(level, fmt, ...)
+    local db = ns.DB()
     if db and (LEVELS[db.log] or 0) >= (LEVELS[level] or 9) then ns.Print(fmt, ...) end
 end
 
@@ -67,8 +68,32 @@ local function InitDB()
     Fill(cdb, ns.CHAR_DEFAULTS)
     if not LEVELS[db.log] then db.log = "off" end
 end
-function ns.DB() return db end
-function ns.CharDB() return cdb end
+-- While the demo tour runs (Demo.lua), these hand out its in-memory copies: the saved tables are never touched.
+function ns.DB() return ns.demo and ns.demo.db or db end
+function ns.CharDB() return ns.demo and ns.demo.cdb or cdb end
+
+---------------------------------------------------------------------------------------------------
+-- The demo's guard and marker. Every action that reaches other players or the world (a whisper, an
+-- addon message, another addon's order) asks ns.DemoBlocks first, so no button, key or macro gets past
+-- it during the tour. `what` is said in chat; nil refuses quietly.
+---------------------------------------------------------------------------------------------------
+function ns.DemoBlocks(what)
+    if not ns.demo then return false end
+    if what then ns.Print("Not in the tour: %s", what) end
+    return true
+end
+-- The DEMO marker shows on every Opportunist frame while the tour runs (not in dev screenshot mode).
+function ns.DemoMarked() return ns.demo ~= nil and not ns.demo.shots end
+local marks = {}
+function ns.AddDemoMark(parent, point, x, y)
+    local fs = parent:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    fs:SetPoint(point, x or 0, y or 0)
+    fs:SetText("|cffff4040DEMO|r")
+    fs:SetShown(ns.DemoMarked())
+    marks[#marks + 1] = fs
+    return fs
+end
+function ns.UpdateDemoMarks() for _, fs in ipairs(marks) do fs:SetShown(ns.DemoMarked()) end end
 
 ---------------------------------------------------------------------------------------------------
 -- Slash commands. Other files add theirs with ns.AddCommand(word, fn, help).
@@ -81,7 +106,7 @@ end
 
 function ns.SetLog(level)
     if not LEVELS[level] then ns.Print("Log level must be off, basic or verbose."); return end
-    db.log = level
+    ns.DB().log = level
     ns.Print("Chat logging: %s.", level)
 end
 
@@ -90,10 +115,10 @@ ns.AddCommand("help", function()
     for _, line in ipairs(helpLines) do DEFAULT_CHAT_FRAME:AddMessage("  " .. line) end
 end)
 ns.AddCommand("log", function(arg)
-    if arg == "" then ns.Print("Chat logging is %s. /opp log off, basic or verbose.", db.log) else ns.SetLog(arg) end
+    if arg == "" then ns.Print("Chat logging is %s. /opp log off, basic or verbose.", ns.DB().log) else ns.SetLog(arg) end
 end, "/opp log off, basic or verbose - chat logging")
-ns.AddCommand("on", function() db.enabled = true; ns.Print("Watching for opportunities.") end, "/opp on, /opp off - start or stop watching")
-ns.AddCommand("off", function() db.enabled = false; ns.Print("Stopped watching. /opp on to start again.") end)
+ns.AddCommand("on", function() ns.DB().enabled = true; ns.Print("Watching for opportunities.") end, "/opp on, /opp off - start or stop watching")
+ns.AddCommand("off", function() ns.DB().enabled = false; ns.Print("Stopped watching. /opp on to start again.") end)
 
 local function Slash(msg)
     if not db then return end

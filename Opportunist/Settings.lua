@@ -6,6 +6,7 @@ local Rules = ns.Rules
 local panel, category, built
 local refreshers = {}
 local function Refresh() for _, fn in ipairs(refreshers) do fn() end end
+ns.RefreshSettings = Refresh
 
 local TIER_LABELS = { nearby = "Nearby (you can see them)", zone = "This city (anyone known to be here, Trade included)", trade = "Any city (Trade)", world = "Anywhere" }
 local ACTION_LABELS = { auto = "Send by itself", popup = "Card with Send", chat = "Chat line only", ignore = "Ignore" }
@@ -114,7 +115,8 @@ local function ActionOptions(allowAuto)
 end
 
 local function Build()
-  local db = ns.DB()
+  -- Read and write whatever ns.DB() is now (the tour's copy while it runs), not the table at build time.
+  local db = setmetatable({}, { __index = function(_, k) return ns.DB()[k] end, __newindex = function(_, k, v) ns.DB()[k] = v end })
   local scroll = CreateFrame("ScrollFrame", "OpportunistSettingsScroll", panel, "UIPanelScrollFrameTemplate")
   scroll:SetPoint("TOPLEFT", 0, -8); scroll:SetPoint("BOTTOMRIGHT", -28, 8)
   content = CreateFrame("Frame", nil, scroll)
@@ -214,6 +216,7 @@ end
 ns.OnLogin(function()
   panel = CreateFrame("Frame", "OpportunistSettings", UIParent)
   panel.name = "Opportunist"
+  ns.AddDemoMark(panel, "TOPRIGHT", -40, -12)
   panel:Hide()
   panel:SetScript("OnShow", function() if not built then Build() end Refresh() end)
   if Settings and Settings.RegisterCanvasLayoutCategory then

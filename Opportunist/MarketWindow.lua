@@ -392,6 +392,7 @@ local function Build()
   win:SetScript("OnDragStart", win.StartMoving); win:SetScript("OnDragStop", win.StopMovingOrSizing)
   win:SetFrameStrata("DIALOG"); win:Hide()
   tinsert(UISpecialFrames, "OpportunistMarketFrame")
+  ns.AddDemoMark(win, "TOPRIGHT", -32, -6)
   local title = rawget(win, "TitleText") or Text(win, "GameFontHighlight", 10, -5)
   title:SetText("Opportunist market: tips and prices seen in chat")
 

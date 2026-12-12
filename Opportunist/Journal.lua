@@ -8,7 +8,7 @@ local now = rawget(_G, "time") or (os and os.time)
 
 function ns.Journal(step, ok, info)
     local db = ns.DB()
-    if not db then return end
+    if not db or ns.demo then return end
     db.journal = db.journal or {}
     local j = db.journal
     j[#j + 1] = { t = now and now() or 0, v = ns.Version(), step = step, ok = ok and true or false, info = info }

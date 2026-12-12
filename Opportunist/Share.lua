@@ -56,6 +56,7 @@ local function JoinChannel()
 end
 
 local function Send(msg, kind, target)
+  if ns.DemoBlocks() then return end
   local api = rawget(_G, "C_ChatInfo")
   if not (api and api.SendAddonMessage) then return end
   pcall(api.SendAddonMessage, Wire.PREFIX, msg, kind, target)
@@ -130,7 +131,7 @@ local function Audience(kind, sender)
 end
 
 function ns.OnAddonMessage(prefix, msg, kind, sender)
-  if prefix ~= Wire.PREFIX or ns.IsSecret(msg, kind, sender) then return end
+  if prefix ~= Wire.PREFIX or ns.demo or ns.IsSecret(msg, kind, sender) then return end -- paused during the tour
   if ns.FirstName(sender) == ns.FirstName(UnitName("player")) then return end
   local audience = Audience(kind, sender)
   if not audience then return end

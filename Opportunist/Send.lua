@@ -43,6 +43,7 @@ end
 function ns.Whisper(opp, counter, how)
   if opp.sent then return false end
   local text = ns.MessageFor(opp, counter)
+  if ns.DemoBlocks(("nothing is whispered. In real play this sends: \"%s\""):format(text)) then return false end
   if opp.test then
     ns.Print("(test, not sent) to %s: %s", opp.sender, text)
   else
@@ -62,6 +63,7 @@ function ns.PresentFor() return GetTime() - lastInput end
 function ns.TryAutoSend(opp)
   local a = ns.DB().auto
   if not a.enabled then return false, "auto-send is off" end
+  if ns.DemoBlocks() then return false, "the tour never sends" end
   if UnitIsAFK("player") then return false, "you're AFK" end
   if ns.PresentFor() > (a.presence or 120) then return false, "no input from you for a while" end
   local last = contacted[ns.FirstName(opp.sender)]

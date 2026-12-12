@@ -28,6 +28,7 @@ end
 ns.AHPrice = Price
 
 local function Source()
+  if ns.demo then return "the tour's made-up AH" end
   local A, T = Api("Auctionator"), Api("TSM_API")
   if A and A.API and A.API.v1 then return "Auctionator" end
   if T then return "TSM" end
@@ -42,13 +43,15 @@ local function Have(id) return GetItemCount(id, true) end -- bags and bank
 
 -- Every cooldown recipe this character knows, with its state: { recipeID, r, left, res, why, ok, margin, tip }.
 function ns.CooldownDeals()
-  local out, money = {}, GetMoney and GetMoney() or 0
+  local env = ns.demo and ns.demo.ah -- the tour's made-up AH prices, empty bags and gold
+  local price, have = env and env.price or Price, env and env.have or Have
+  local out, money = {}, env and env.money or (GetMoney and GetMoney() or 0)
   for rid, r in pairs(ns.CharDB().recipes) do
     if r.cd then
       local e = { recipeID = rid, r = r, left = ns.CooldownLeft(rid) }
       local tip = ns.MarketStats("cd:" .. r.cd, "tip")
       e.tip = tip and tip.n >= Market.MIN_N and tip.price or nil
-      e.res, e.why = Profit.For(r, Price, Have, money)
+      e.res, e.why = Profit.For(r, price, have, money)
       if e.res then e.ok, e.why, e.margin = Profit.Worth(e.res, ns.DB().cdProfit.threshold, e.tip) end
       out[#out + 1] = e
     end
@@ -69,6 +72,7 @@ function ns.CooldownAdvice(e)
 end
 
 local function Check()
+  if ns.demo then return end -- paused during the tour
   local s = ns.DB().cdProfit
   if not (s.enabled and ns.InCity()) or InCombatLockdown() then return end
   local told, now = ns.CharDB().cdTold, time()
