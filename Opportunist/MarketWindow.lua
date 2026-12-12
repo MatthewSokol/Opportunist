@@ -231,7 +231,7 @@ local function ShowList()
       r.icon:SetShown(item.header == nil or item.thing.spell ~= nil)
       r.icon:SetTexture(Icon(item.thing))
       if item.header then r.price:SetText("")
-      elseif item.thing.general then r.price:SetText(("|cffaaaaaa%d asks|r"):format(item.n)) -- mixed items: no one price
+      elseif item.thing.general then r.price:SetText(("|cffaaaaaa%d ask%s|r"):format(item.n, item.n == 1 and "" or "s")) -- mixed items: no one price
       else r.price:SetText(item.stats and item.stats.price and ns.Rough(item.stats.price) or "") end
       r.sel:SetShown(item.key == state.key)
       r:Show()
@@ -364,7 +364,7 @@ local function ShowDetail()
     lines[#lines + 1] = ("Range %s to %s, middle half %s to %s"):format(ns.Rough(st.low), ns.Rough(st.high), ns.Rough(st.p25), ns.Rough(st.p75))
     local suggest = mode == "tip" and Market.Suggest(st)
     if suggest then lines[#lines + 1] = ("Suggested minimum tip: %s  (/opp tip ... suggest)"):format(ns.Rough(suggest)) end
-    lines[#lines + 1] = ("%d data points in the last %s (hover the graph for each period's)"):format(st.n, period.key)
+    lines[#lines + 1] = ("%d data point%s in the last %s. Hover the graph to see each period's."):format(st.n, st.n == 1 and "" or "s", period.key)
     if st.shared > 0 then lines[#lines + 1] = ("%d of these came from other Opportunist players."):format(st.shared) end
   end
   local other = Market.Stats(db, key, mode == "tip" and "price" or "tip", now, period.secs)
@@ -506,7 +506,8 @@ local function Build()
   -- Hover: one invisible column per period slice, with a tooltip of what went into it.
   ui.hits = {}
   for i = 1, 52 do
-    local hit = CreateFrame("Frame", nil, g)
+    local hit = CreateFrame("Button", nil, g) -- a Button: its HIGHLIGHT layer shows on hover
+    hit:SetFrameLevel(g:GetFrameLevel() + 5)
     hit:EnableMouse(true)
     local hl = Tex(hit, "HIGHLIGHT", { 1, 1, 1 }, 0.08); hl:SetAllPoints()
     hit:SetScript("OnEnter", ShowSliceTip)

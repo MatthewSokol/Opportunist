@@ -83,7 +83,7 @@ local STEPS = {
     lines = { "Someone asks for a thing you can do right now: a card shows who, what, and their tip against the market.",
       "Press Send to whisper them your offer (the tour sends nothing: try it). Edit, Mute and X do what they say." } },
   { key = "counter", title = "Under market: Counter", frame = CardFrame,
-    run = function() Stage("Demo Customer", "LF arc transmute 2g tip") end,
+    run = function() Stage("Sample Buyer", "LF arcanite transmute, 6g tip"); Stage("Demo Customer", "LF arc transmute 2g tip") end,
     lines = { "This one offers well under the going rate, so the card adds Counter.",
       "Counter whispers that you can do it and names the market rate. Key bindings and /opp send, counter, dismiss work too." } },
   { key = "auto", title = "Guarded auto-send", frame = CardFrame,
@@ -162,7 +162,7 @@ local function Place(frame)
   if ns.demo.moved then return end -- the player put it somewhere: leave it there
   p:ClearAllPoints()
   if frame and frame.IsShown and frame:IsShown() then p:SetPoint("TOPLEFT", frame, "TOPRIGHT", 8, 0)
-  else p:SetPoint("TOP", UIParent, "TOP", 0, -100) end
+  else p:SetPoint("LEFT", UIParent, "LEFT", 40, 120) end -- clear of the cards and the raid-warning notices
 end
 
 -- Leave the frames a step opened.
@@ -230,8 +230,9 @@ ns.AddCommand("demo", function(arg)
     if not ns.demo then ns.StartDemo(); return end
     ns.DemoGo(ns.demo.step + (arg == "next" and 1 or -1)); return
   end
-  if arg == "shots" then
-    if ns.DemoShots then ns.DemoShots() else ns.Print("Screenshot mode is only in development builds.") end
+  local shots, rest = arg:match("^(shots)%s*(.*)$")
+  if shots then
+    if ns.DemoShots then ns.DemoShots(rest) else ns.Print("Screenshot mode is only in development builds.") end
     return
   end
   for i, s in ipairs(STEPS) do if s.key == arg then ns.StartDemo(i); return end end

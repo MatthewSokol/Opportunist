@@ -33,7 +33,7 @@ Pipeline: `.devroutine/pipeline.json`, run with the dev-routine skill. Follow th
 `/opp demo` (`Demo.lua`) tours the features in README order. `ns.DB()`/`ns.CharDB()` hand out in-memory copies while
 `ns.demo` is set (default settings, a made-up market and a made-up mage alchemist); `ns.DemoBlocks` guards every
 whisper (`ns.Whisper`, card Edit), addon message (`Share.lua` Send) and Waterboy order. Real chat, auto-send, sharing
-and the AH reminder pause. `/opp demo shots` (dev-only `DemoShots.lua`) hides the DEMO marks and the panel.
+and the AH reminder pause. `/opp demo shots [step]` (dev-only `DemoShots.lua`) hides the DEMO marks and the panel, at that step; `/opp demo shots off` ends it.
 
 | Step | Shows | Screenshot |
 | --- | --- | --- |

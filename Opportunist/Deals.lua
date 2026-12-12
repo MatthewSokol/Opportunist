@@ -36,6 +36,7 @@ local function Agreed(deal)
   local opp, who = deal.opp, deal.opp.sender
   local svc = opp.match.service
   ns.Journal("deal-agreed", true, opp.match.key)
+  if ns.DismissCard then ns.DismissCard(opp) end -- its card is done, and would hide the notice
   if svc == "water" then
     local want = (opp.p and opp.p.stacks) or 1
     local have = ns.WaterStacks()

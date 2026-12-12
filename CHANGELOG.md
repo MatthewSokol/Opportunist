@@ -4,6 +4,11 @@ All notable changes to Opportunist. The format follows [Keep a Changelog](https:
 
 ## [Unreleased]
 
+### Fixed
+
+- **Said-yes notices are readable:** when a customer says yes, their card goes away, so the big on-screen notice isn't hidden behind it.
+- **One ask:** a general ask seen once reads "1 ask" in the market list, not "1 asks".
+
 ### Added
 
 - **Take the tour:** `/opp demo` walks you through every feature in eight steps, on made-up requests, prices and recipes, in the real cards, market window and settings: a panel beside each one says what you're looking at, with Back, Next and End tour. Everything is marked DEMO, nothing is whispered or shared, and none of your data or settings change.

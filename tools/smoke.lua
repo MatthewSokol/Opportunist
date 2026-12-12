@@ -466,6 +466,8 @@ if SCENARIO == "demo" then
   EXPECT("ns.DB is the saved table again", NS.DB() == OpportunistDB)
   SLASH("demo back"); EXPECT("back with no tour starts it", NS.demo and NS.demo.step == 1)
   SLASH("demo shots"); EXPECT("dev build: screenshot mode hides the marker", not NS.DemoMarked() and NS.demo.shots)
+  SLASH("demo shots counter"); EXPECT("shots with a step goes there, still on", NS.demo.shots and NS.demo.step == 2 and #NS.CardsShown() == 2, #NS.CardsShown())
+  SLASH("demo shots off"); EXPECT("shots off shows the marker again", NS.DemoMarked())
   SLASH("demo off")
 end
 
