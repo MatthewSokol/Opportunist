@@ -6,6 +6,7 @@ All notable changes to Opportunist. The format follows [Keep a Changelog](https:
 
 ### Added
 
+- **Take the tour:** `/opp demo` walks you through every feature in eight steps, on made-up requests, prices and recipes, in the real cards, market window and settings: a panel beside each one says what you're looking at, with Back, Next and End tour. Everything is marked DEMO, nothing is whispered or shared, and none of your data or settings change.
 - **Water you can make:** a water ask with a level ("lvl 55 water", "55 water", "water for my lvl 30"), a name ("crystal water") or a linked water only counts when you know the rank of Conjure Water that makes it. A level 25 mage isn't told about level 55 water; `/opp test` says why.
 - **How much data:** the market window shows the total data points in the period under the list, and each thing's own count in its detail. Hover the graph: each period's tooltip gives its market price, bid and ask, and how many data points went into each.
 

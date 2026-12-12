@@ -37,6 +37,9 @@ For WoW Forever.
 
 ## How to use it
 
+New here? Type `/opp demo` for a two-minute tour of every feature, with made-up requests and prices (nothing is sent or
+saved).
+
 1. Open each of your profession windows once, so Opportunist knows your recipes.
 2. Type `/opp` to pick what to look for, how far out of your way, minimum tips and what to do for each kind of offer.
 3. Stand in a city. When someone asks for something you can do, a card pops up: press **Send**.
@@ -49,6 +52,7 @@ For WoW Forever.
 | --- | --- |
 | `/opp` | Settings |
 | `/opp help` | Every command |
+| `/opp demo` | A two-minute tour of every feature (`next`, `back`, `off`, or a step: `market`, `cooldowns`...) |
 | `/opp send`, `/opp counter`, `/opp dismiss` | Answer the newest card |
 | `/opp market [word]` | The market window: prices with buyer's or seller's mats, WTB and WTS, a graph |
 | `/opp market trend` | The market window, biggest moves first |

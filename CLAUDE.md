@@ -27,3 +27,21 @@ Pipeline: `.devroutine/pipeline.json`, run with the dev-routine skill. Follow th
 - Register events through `ns.RegisterEvents`; check chat strings with `ns.IsSecret` before using them.
 - Never store or log other players' names beyond what a feature needs (recent customers, muted players), and never in
   the journal.
+
+## Demo
+
+`/opp demo` (`Demo.lua`) tours the features in README order. `ns.DB()`/`ns.CharDB()` hand out in-memory copies while
+`ns.demo` is set (default settings, a made-up market and a made-up mage alchemist); `ns.DemoBlocks` guards every
+whisper (`ns.Whisper`, card Edit), addon message (`Share.lua` Send) and Waterboy order. Real chat, auto-send, sharing
+and the AH reminder pause. `/opp demo shots` (dev-only `DemoShots.lua`) hides the DEMO marks and the panel.
+
+| Step | Shows | Screenshot |
+| --- | --- | --- |
+| `cards` | An at-market arcanite ask: a card with Send, Edit, Mute | The card |
+| `counter` | A 2g ask, 66% under market: Counter appears | Two stacked cards |
+| `auto` | An over-market ask with auto-send on: "not sent: the tour never sends" | - |
+| `market` | The market window on a month of made-up arcanite, mooncloth, water and enchanting tips | Market window with graph |
+| `tips` | `/opp tip` and `/opp tip arcanite suggest` in chat | - |
+| `deals` | A water ask, then the "said yes" notice | Notice |
+| `cooldowns` | The AH notices and `/opp cd`, on made-up AH prices | - |
+| `settings` | The settings page (defaults), and how to start for real | Settings |
