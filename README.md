@@ -39,9 +39,13 @@ For WoW Forever.
 
 ![A card for an arcanite transmute ask, at market, with Send, Edit and Mute](docs/screenshots/cards.png)
 
-![An ask well under market: the card adds Counter](docs/screenshots/counter.png)
+![Two asks: one at market, one well under it with Counter](docs/screenshots/counter.png)
 
 ![The market window: tips seen in chat, grouped by profession, with a line graph of the market price, buyers' bids and sellers' asks](docs/screenshots/market.png)
+
+![Hover the graph: each period's market price and how many data points went into it](docs/screenshots/market-hover.png)
+
+![When they say yes: what to do next](docs/screenshots/deals.png)
 
 ![What's new after an update, with Take the tour](docs/screenshots/whatsnew.png)
 
