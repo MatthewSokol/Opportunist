@@ -61,6 +61,7 @@ local function Fill(t, defaults)
 end
 
 local function InitDB()
+    ns.freshInstall = rawget(_G, "OpportunistDB") == nil -- for the Welcome popup (WhatsNewPopup.lua)
     OpportunistDB = rawget(_G, "OpportunistDB") or {}
     OpportunistCharDB = rawget(_G, "OpportunistCharDB") or {}
     db, cdb = OpportunistDB, OpportunistCharDB

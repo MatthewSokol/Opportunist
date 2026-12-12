@@ -18,6 +18,7 @@ Core\Market.lua
 Core\Rules.lua
 Core\Wire.lua
 Core\Profit.lua
+Core\WhatsNew.lua
 Opportunist.lua
 Journal.lua
 Recipes.lua
@@ -32,6 +33,7 @@ Deals.lua
 CdProfit.lua
 Settings.lua
 Demo.lua
+WhatsNewPopup.lua
 #@do-not-package@
 DemoShots.lua
 #@end-do-not-package@
