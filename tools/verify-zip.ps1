@@ -29,9 +29,10 @@ try {
         $listed = @($toc -split "`r?`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith("#") })
         $missing = @($listed | Where-Object { $names -notcontains ("Opportunist/" + $_.Replace('\', '/')) })
         Check ($missing.Count -eq 0) "every TOC file in the zip ($($listed -join ', '))" ($missing -join ", ")
+        Check ($toc -notmatch 'do-not-package|DemoShots') "no dev-only TOC block (screenshot mode)" "the .toc still loads DemoShots.lua"
     }
 
-    $dev = @($names | Where-Object { $_ -match '/(tools|docs|dist|Tests|\.devroutine)/|CLAUDE\.md|BACKLOG\.md|TESTING\.md|RELEASING\.md|\.ps1$|\.luacheckrc|\.pkgmeta' })
+    $dev = @($names | Where-Object { $_ -match '/(tools|docs|dist|Tests|\.devroutine)/|CLAUDE\.md|BACKLOG\.md|TESTING\.md|RELEASING\.md|\.ps1$|\.luacheckrc|\.pkgmeta|DemoShots\.lua' })
     Check ($dev.Count -eq 0) "no dev files" ($dev -join ", ")
     $timed = @($z.Entries | Where-Object { $_.LastWriteTime.TimeOfDay.TotalSeconds -ne 0 -and $_.LastWriteTime.UtcDateTime.TimeOfDay.TotalSeconds -ne 0 })
     Check ($timed.Count -eq 0) "entries dated 00:00" (($timed | ForEach-Object { $_.FullName }) -join ", ")

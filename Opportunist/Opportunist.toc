@@ -31,3 +31,7 @@ Detect.lua
 Deals.lua
 CdProfit.lua
 Settings.lua
+Demo.lua
+#@do-not-package@
+DemoShots.lua
+#@end-do-not-package@

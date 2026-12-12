@@ -26,8 +26,8 @@ $zipPath = Join-Path $dist "Opportunist-$Version.zip"
 if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
 
 $stamp = [DateTimeOffset]::new([DateTime]::UtcNow.Date, [TimeSpan]::Zero)
-# Tests\ holds the offline specs: not part of the addon.
-$files = @(Get-ChildItem $src -Recurse -File | Where-Object { $_.FullName -notlike (Join-Path $src "Tests\*") })
+# Tests\ holds the offline specs and DemoShots.lua is the dev-only screenshot mode: not part of the addon.
+$files = @(Get-ChildItem $src -Recurse -File | Where-Object { $_.FullName -notlike (Join-Path $src "Tests\*") -and $_.Name -ne "DemoShots.lua" })
 $zip = [System.IO.Compression.ZipFile]::Open($zipPath, [System.IO.Compression.ZipArchiveMode]::Create)
 try {
     foreach ($f in $files) {
@@ -35,8 +35,8 @@ try {
         $entry = $zip.CreateEntry($name, [System.IO.Compression.CompressionLevel]::Optimal)
         $entry.LastWriteTime = $stamp
         if ($f.Extension -eq ".toc") {
-            # fill the version token, keeping the file's bytes otherwise
-            $bytes = [Text.Encoding]::UTF8.GetBytes([IO.File]::ReadAllText($f.FullName).Replace("@project-version@", $tocVersion))
+            # fill the version token and drop the dev-only block, keeping the file's bytes otherwise
+            $bytes = [Text.Encoding]::UTF8.GetBytes(([IO.File]::ReadAllText($f.FullName) -replace "(?s)#@do-not-package@.*?#@end-do-not-package@\r?\n?", "").Replace("@project-version@", $tocVersion))
         } else {
             $bytes = [IO.File]::ReadAllBytes($f.FullName)
         }
