@@ -158,3 +158,30 @@ describe("Match.Service", function()
     assert.equals("service", service("LF alchemist"))
   end)
 end)
+
+describe("Water by level", function()
+  local function level(msg) return Parse.Message(msg).waterLevel end
+  it("reads the level asked for", function()
+    assert.equals(55, level("WTB lvl 55 water"))
+    assert.equals(45, level("LF water level 45 pls"))
+    assert.equals(55, level("LF 55 water 5g"))
+    assert.equals(35, level("need mineral water"))
+    assert.equals(30, level("lf mage water for lvl 30"))
+    assert.is_nil(level("LF mage water 2 stacks"))
+    assert.is_nil(level("LF 40 water"))
+  end)
+  it("a level is not a count, a count is not a level", function()
+    assert.is_nil(Parse.Message("LF 55 water").stacks)
+    assert.equals(2, Parse.Message("LF 40 water").stacks)
+  end)
+  it("needs a rank of Conjure Water that makes it", function()
+    local mage25 = { class = "MAGE", waterLevel = 25, recipes = {}, profs = {} }
+    local function water(msg) for _, m in ipairs(Match.Find(Parse.Message(msg), mage25)) do if m.key == "svc:water" then return m end end end
+    assert.is_false(water("WTB lvl 55 water").mine)
+    assert.truthy(water("WTB lvl 55 water").whyNot:find("level 55"))
+    assert.is_true(water("LF spring water").mine)
+    assert.is_true(water("lf water for my lvl 28 warrior").mine) -- Spring (25) is the best a 28 drinks
+    assert.is_true(water("LF mage water 2 stacks").mine)       -- no level said: any
+    assert.is_false(water("LF " .. "|cffffffff|Hitem:8079::::::::|h[Conjured Crystal Water]|h|r").mine)
+  end)
+end)

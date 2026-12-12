@@ -100,9 +100,20 @@ function Match.Find(p, known)
     end
   end
   -- Water and lockpicking.
+  -- Water asked for by level, name or link needs a rank of Conjure Water this character knows.
+  local waterNeed = p.waterLevel
+  for _, id in ipairs(p.items or {}) do local w = Catalog.WaterByItem(id); if w then waterNeed = w.level end end
+  local waterRank = waterNeed and Catalog.WaterFor(waterNeed)
   for key, svc in pairs(Catalog.SERVICES) do
     for _, span in ipairs(Spans(text, svc.words)) do
-      add("svc:" .. key, "service", known.class == svc.class, span, { service = key })
+      local mine, extra = known.class == svc.class, { service = key }
+      if key == "water" and waterRank and mine then
+        extra.waterLevel = waterRank.level
+        if (known.waterLevel or 0) < waterRank.level then
+          mine, extra.whyNot = false, ("they want level %d water; you make up to level %d"):format(waterRank.level, known.waterLevel or 0)
+        end
+      end
+      add("svc:" .. key, "service", mine, span, extra)
     end
   end
 

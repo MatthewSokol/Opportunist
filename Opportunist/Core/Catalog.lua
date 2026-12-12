@@ -40,6 +40,26 @@ Catalog.PORTALS = {
 }
 Catalog.PORT_WORDS = { "port", "ports", "portal", "portals", "tp" }
 
+-- Conjure Water's ranks: the spell, the water it makes, and the level that water needs to drink.
+Catalog.WATER = {
+  { spell = 5504, item = 5350, level = 1 },   -- Conjured Water
+  { spell = 5505, item = 2288, level = 5 },   -- Conjured Fresh Water
+  { spell = 5506, item = 2136, level = 15 },  -- Conjured Purified Water
+  { spell = 6127, item = 3772, level = 25 },  -- Conjured Spring Water
+  { spell = 10138, item = 8077, level = 35 }, -- Conjured Mineral Water
+  { spell = 10139, item = 8078, level = 45 }, -- Conjured Sparkling Water
+  { spell = 10140, item = 8079, level = 55 }, -- Conjured Crystal Water
+}
+-- The water someone at `level` asks for: the best they can drink ("lvl 50 water" -> Sparkling, 45).
+function Catalog.WaterFor(level)
+  local best
+  for _, w in ipairs(Catalog.WATER) do if w.level <= level then best = w end end
+  return best
+end
+function Catalog.WaterByItem(id)
+  for _, w in ipairs(Catalog.WATER) do if w.item == id then return w end end
+end
+
 -- Class services: `class` is the class that can do it.
 Catalog.SERVICES = {
   water = { label = "Mage water", class = "MAGE", spell = 10140, name = "Conjure Water", words = { "water", "mage water", "conjured water", "wata" } },

@@ -86,7 +86,14 @@ ns.ScanRecipes = Scan
 -- What Core/Match needs to know about this character.
 function ns.Known()
   local cdb = ns.CharDB()
-  return { recipes = cdb.recipes, profs = cdb.profs, class = select(2, UnitClass("player")), faction = UnitFactionGroup("player") }
+  local class = select(2, UnitClass("player"))
+  local water = 0 -- the level of the best water this character conjures
+  if class == "MAGE" then
+    for _, w in ipairs(Catalog.WATER) do
+      if (IsPlayerSpell and IsPlayerSpell(w.spell)) or (IsSpellKnown and IsSpellKnown(w.spell)) then water = w.level end
+    end
+  end
+  return { recipes = cdb.recipes, profs = cdb.profs, class = class, faction = UnitFactionGroup("player"), waterLevel = water }
 end
 
 ns.AddCommand("recipes", function()

@@ -37,11 +37,27 @@ function Parse.Money(text)
   return best and math.floor(best + 0.5) or nil
 end
 
+-- The level of water asked for, or nil: "lvl 55 water", "water lvl 45", "55 water" (a water's level, not
+-- a count: 5, 15, ... 55), or its name ("crystal water" -> 55).
+local WATER_NAMES = { crystal = 55, sparkling = 45, mineral = 35, spring = 25, purified = 15, fresh = 5 }
+local WATER_LEVELS = { [5] = true, [15] = true, [25] = true, [35] = true, [45] = true, [55] = true }
+Parse.WATER_LEVELS = WATER_LEVELS
+function Parse.WaterLevel(text)
+  if not (Parse.Has(text, "water") or Parse.Has(text, "wata")) then return nil end
+  for name, level in pairs(WATER_NAMES) do if Parse.Has(text, name .. " water") then return level end end
+  local n = text:match("%f[%w]lv?l%s*(%d+)") or text:match("%f[%w]level%s*(%d+)") or text:match("%f[%d](%d+)%s*lv?l%f[%W]")
+    or text:match("%f[%d](%d+)%s*level%f[%W]")
+  if n then return tonumber(n) end
+  n = tonumber(text:match("%f[%d](%d+)%s*water"))
+  if n and WATER_LEVELS[n] then return n end
+end
+
 -- Stacks wanted: "2 stacks" -> 2; "40 water" -> 2 (20 a stack); "1 water" -> 1. nil when not said.
 function Parse.Stacks(text)
   local n = text:match("(%d+)%s*stacks?%f[%A]") or text:match("(%d+)%s*x%s*stacks?")
   if n then return tonumber(n) end
   n = tonumber(text:match("(%d+)%s*x?%s*water"))
+  if n and WATER_LEVELS[n] and not text:find(n .. "%s*x") then return nil end -- "55 water" is a level
   if n then return n <= 5 and n or math.ceil(n / 20) end
 end
 
@@ -105,6 +121,7 @@ function Parse.Message(raw)
   else p.matsSaid = true end
   if p.amount then p.mode = p.mats == "seller" and "price" or "tip" end
   p.stacks = Parse.Stacks(text)
+  p.waterLevel = Parse.WaterLevel(text)
   return p
 end
 

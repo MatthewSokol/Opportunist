@@ -228,6 +228,10 @@ if SCENARIO == "deals" then
   STUB.cursor = { 1, 2 }; TICK(1)
   local orders = {}
   WaterboyReimaginedAPI = { AddTemporaryOrder = function(name, water, food, source) orders[#orders + 1] = { name, water, food, source } end }
+  STUB.spells[6127] = true -- Conjure Water rank 4: Spring Water, level 25
+  EXPECT("level 55 water is beyond this mage: no card", NS.HandleMessage("CHAT_MSG_SAY", "WTB lvl 55 water 2 stacks", "Wex", nil, nil) == nil)
+  EXPECT("level 25 water is fine", NS.Match.Find(NS.Parse.Message("WTB spring water"), NS.Known())[1].mine == true)
+  STUB.spells[6127] = nil
   local opp = NS.HandleMessage("CHAT_MSG_SAY", "LF mage water 2 stacks pls", "Mo", nil, nil)
   EXPECT("water ask is a card", opp and opp.match.key == "svc:water", opp and opp.summary)
   CLICK(OpportunistCard1.send, "Send water")

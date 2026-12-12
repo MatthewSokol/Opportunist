@@ -92,7 +92,7 @@ function ns.Judge(event, p, matches, msg, sender, channel, guid, kind, test)
       ns.Log("verbose", "skipped %s from %s: %s", m.label, sender, d.why)
     end
   end
-  if test and not matches[1].mine then Remember({ label = matches[1].label, why = "this character can't do it" }) end
+  if test and not matches[1].mine then Remember({ label = matches[1].label, why = matches[1].whyNot or "this character can't do it" }) end
 end
 
 ns.AddCommand("why", function()
