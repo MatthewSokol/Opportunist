@@ -1,5 +1,5 @@
 -- Drives the addon in tools/run.js's stubbed WoW (tools/wowstub.lua). One run per scenario below.
--- scenarios: basic market conditions react deals settings share cdprofit demo
+-- scenarios: basic market conditions react deals settings share cdprofit demo whatsnew
 FIRE("ADDON_LOADED", "Opportunist")
 FIRE("PLAYER_LOGIN")
 FIRE("PLAYER_ENTERING_WORLD")
@@ -467,4 +467,38 @@ if SCENARIO == "demo" then
   SLASH("demo back"); EXPECT("back with no tour starts it", NS.demo and NS.demo.step == 1)
   SLASH("demo shots"); EXPECT("dev build: screenshot mode hides the marker", not NS.DemoMarked() and NS.demo.shots)
   SLASH("demo off")
+end
+
+if SCENARIO == "whatsnew" then
+  -- A fresh install: the Welcome popup once login settles; closing it remembers the version.
+  EXPECT("fresh install seen", NS.freshInstall == true)
+  TICK(5)
+  EXPECT("welcome shows", OpportunistWhatsNew and OpportunistWhatsNew:IsShown())
+  EXPECT("it says welcome", OpportunistWhatsNew.title:GetText():find("Welcome", 1, true) ~= nil)
+  CLICK(OpportunistWhatsNew.close, "Close")
+  EXPECT("closing remembers the newest version", db.lastSeenVersion == NS.WhatsNew[1].v, db.lastSeenVersion)
+  -- An upgrade from a version before the newest highlights
+  NS.freshInstall = false
+  db.lastSeenVersion = "0.1.2"
+  NS.CheckWhatsNew()
+  EXPECT("What's new shows", OpportunistWhatsNew:IsShown() and OpportunistWhatsNew.title:GetText():find("What's new", 1, true) ~= nil)
+  EXPECT("with the highlights", OpportunistWhatsNew.text:GetText():find("Take the tour", 1, true) ~= nil, OpportunistWhatsNew.text:GetText())
+  CLICK(OpportunistWhatsNew.tour, "Take the tour")
+  EXPECT("Take the tour starts the full tour", NS.demo and NS.demo.step == 1 and not OpportunistWhatsNew:IsShown())
+  EXPECT("and the version is remembered in the saved data", OpportunistDB.lastSeenVersion == NS.WhatsNew[1].v and NS.DB() ~= OpportunistDB)
+  SLASH("demo off")
+  OpportunistWhatsNew:Hide()
+  NS.CheckWhatsNew()
+  EXPECT("not again once seen", not OpportunistWhatsNew:IsShown())
+  -- In combat it waits
+  db.lastSeenVersion = "0.1.2"; STUB.combat = true
+  NS.CheckWhatsNew()
+  EXPECT("not in combat", not OpportunistWhatsNew:IsShown())
+  STUB.combat = false; FIRE("PLAYER_REGEN_ENABLED")
+  EXPECT("after combat", OpportunistWhatsNew:IsShown())
+  OpportunistWhatsNew:Hide()
+  SLASH("whatsnew")
+  EXPECT("/opp whatsnew shows it again", OpportunistWhatsNew:IsShown())
+  OpportunistWhatsNew:Hide()
+  EXPECT("and doesn't lower the version seen", db.lastSeenVersion == NS.WhatsNew[1].v, db.lastSeenVersion)
 end

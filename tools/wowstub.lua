@@ -15,7 +15,12 @@ local function stub(name)
       if k == "SetText" then rawset(t, "__text", a[1]); return end
       if k == "IsShown" or k == "IsVisible" then return rawget(t, "__shown") or false end
       if k == "Show" then rawset(t, "__shown", true); return end
-      if k == "Hide" then rawset(t, "__shown", false); return end
+      if k == "Hide" then
+        local was, onHide = rawget(t, "__shown"), rawget(t, "__s_OnHide")
+        rawset(t, "__shown", false)
+        if was and onHide then onHide(t) end -- like the game: OnHide runs when a shown frame hides
+        return
+      end
       if k == "SetShown" then rawset(t, "__shown", a[1] and true or false); return end
       if k == "SetScript" then rawset(t, "__s_" .. a[1], a[2]); return end
       if k == "HookScript" then rawset(t, "__h_" .. a[1], a[2]); return end
