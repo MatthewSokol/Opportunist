@@ -4,6 +4,8 @@ All notable changes to Opportunist. The format follows [Keep a Changelog](https:
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-12
+
 ### Fixed
 
 - **Said-yes notices are readable:** when a customer says yes, their card goes away, so the big on-screen notice isn't hidden behind it.
