@@ -4,6 +4,10 @@ All notable changes to Opportunist. The format follows [Keep a Changelog](https:
 
 ## [Unreleased]
 
+### Added
+
+- **Water for their level:** a water ask that names no level is read as the best water the asker can drink (a level 48 wants level 45 water, 55 and up level 55), when the game shows their level: in view, seen in view in the last 10 minutes, or on your friends list or guild roster. You're only told when you can conjure it. No /who: the game allows that only on a key press.
+
 ## [0.2.0] - 2026-12-12
 
 ### Fixed

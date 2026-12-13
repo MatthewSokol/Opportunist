@@ -63,11 +63,13 @@ end
 -- Where players are: who has spoken in this zone's own chat (say, yell, General, Local Defense) or been
 -- visible in the last 10 minutes. In memory only, by first name, never saved.
 local here, HERE_FOR = {}, 600
-local function Visible(guid)
-  if not (guid and UnitTokenFromGUID) then return false end
+-- The unit token of a player you can see (nameplate, target, mouseover, group), or nil.
+local function UnitOf(guid)
+  if not (guid and UnitTokenFromGUID) then return nil end
   local ok, unit = pcall(UnitTokenFromGUID, guid)
-  return ok and unit ~= nil
+  return ok and unit or nil
 end
+local function Visible(guid) return UnitOf(guid) ~= nil end
 local function LocalChannel(event, channel)
   if event == "CHAT_MSG_SAY" or event == "CHAT_MSG_YELL" then return true end
   local c = (channel or ""):lower()
@@ -76,25 +78,42 @@ end
 function ns.NoteWhere(event, channel, sender, guid)
   if LocalChannel(event, channel) or Visible(guid) then
     local _, zone = ns.InCity()
-    here[ns.FirstName(sender)] = { zone = zone, t = GetTime() }
+    local unit, level = UnitOf(guid), nil
+    if unit and UnitLevel then level = UnitLevel(unit) end
+    here[ns.FirstName(sender)] = { zone = zone, t = GetTime(), level = level and level > 0 and level or nil }
   end
 end
 
--- The zone a friend or guild member is in, from the friends list or guild roster.
-local function ListedZone(name)
+-- The zone and level of a friend or guild member, from the friends list or guild roster.
+local function Listed(name)
   local first = ns.FirstName(name)
   if C_FriendList and C_FriendList.GetNumFriends and C_FriendList.GetFriendInfoByIndex then
     for i = 1, C_FriendList.GetNumFriends() or 0 do
       local f = C_FriendList.GetFriendInfoByIndex(i)
-      if f and f.connected and ns.FirstName(f.name) == first then return f.area end
+      if f and f.connected and ns.FirstName(f.name) == first then return f.area, f.level end
     end
   end
   if IsInGuild and IsInGuild() and GetNumGuildMembers and GetGuildRosterInfo then
     for i = 1, GetNumGuildMembers() or 0 do
-      local n, _, _, _, _, zone, _, _, online = GetGuildRosterInfo(i)
-      if online and ns.FirstName(n) == first then return zone end
+      local n, _, _, level, _, zone, _, _, online = GetGuildRosterInfo(i)
+      if online and ns.FirstName(n) == first then return zone, level end
     end
   end
+end
+local function ListedZone(name) return (Listed(name)) end
+
+-- A player's level, when the game shows it without a /who (which needs a key press): in view now, seen
+-- in view in the last 10 minutes, or on your friends list or guild roster. nil when nothing says.
+function ns.PlayerLevel(name, guid)
+  local unit = UnitOf(guid)
+  if unit and UnitLevel then
+    local level = UnitLevel(unit)
+    if level and level > 0 then return level end
+  end
+  local seen = here[ns.FirstName(name)]
+  if seen and seen.level and GetTime() - seen.t <= HERE_FOR then return seen.level end
+  local _, level = Listed(name)
+  if level and level > 0 then return level end
 end
 
 -- Is this player in the zone you're in? true, false, or nil when nothing says.

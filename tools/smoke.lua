@@ -231,6 +231,13 @@ if SCENARIO == "deals" then
   STUB.spells[6127] = true -- Conjure Water rank 4: Spring Water, level 25
   EXPECT("level 55 water is beyond this mage: no card", NS.HandleMessage("CHAT_MSG_SAY", "WTB lvl 55 water 2 stacks", "Wex", nil, nil) == nil)
   EXPECT("level 25 water is fine", NS.Match.Find(NS.Parse.Message("WTB spring water"), NS.Known())[1].mine == true)
+  local oldLevel, oldVisible = STUB.level, STUB.visible
+  STUB.level, STUB.visible = 48, { gw = "nameplate1" }
+  EXPECT("a level 48 asking for water wants level 45: beyond this mage", NS.HandleMessage("CHAT_MSG_SAY", "LF mage water pls", "Lev", nil, "gw") == nil)
+  STUB.level = 22
+  EXPECT("a level 22 asking for water: Purified, fine", NS.HandleMessage("CHAT_MSG_SAY", "LF mage water pls", "Low", nil, "gw") ~= nil)
+  NS.DismissCard(NS.CardsShown()[1])
+  STUB.level, STUB.visible = oldLevel, oldVisible
   STUB.spells[6127] = nil
   local opp = NS.HandleMessage("CHAT_MSG_SAY", "LF mage water 2 stacks pls", "Mo", nil, nil)
   EXPECT("water ask is a card", opp and opp.match.key == "svc:water", opp and opp.summary)

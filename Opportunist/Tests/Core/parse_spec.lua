@@ -185,3 +185,26 @@ describe("Water by level", function()
     assert.is_false(water("LF " .. "|cffffffff|Hitem:8079::::::::|h[Conjured Crystal Water]|h|r").mine)
   end)
 end)
+
+describe("Water by the asker's level", function()
+  local mage25 = { class = "MAGE", waterLevel = 25, recipes = {}, profs = {} }
+  local function water(msg, askerLevel)
+    local p = Parse.Message(msg); p.askerLevel = askerLevel
+    for _, m in ipairs(Match.Find(p, mage25)) do if m.key == "svc:water" then return m end end
+  end
+  it("a level 48 asker wants level 45 water", function()
+    local m = water("LF mage water", 48)
+    assert.is_false(m.mine); assert.equals(45, m.waterLevel)
+    assert.truthy(m.whyNot:find("they're level 48, so level 45 water", 1, true))
+  end)
+  it("60 wants 55, the best there is; a level 27 gets Spring", function()
+    assert.equals(55, water("LF mage water", 60).waterLevel)
+    assert.is_true(water("LF mage water", 27).mine)
+  end)
+  it("a level said in the message wins over the asker's", function()
+    assert.is_true(water("LF spring water", 60).mine)
+  end)
+  it("asker unknown: any water, as before", function()
+    assert.is_true(water("LF mage water").mine)
+  end)
+end)

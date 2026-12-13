@@ -58,6 +58,10 @@ function ns.HandleMessage(event, msg, sender, channel, guid, test)
   ns.NoteWhere(event, channel, sender, guid) -- before matching: anyone's chat says where they are
   local kind = ChannelKind(event, channel)
   local p = Parse.Message(msg)
+  -- Water with no level said: the asker wants the best they can drink, so their level when the game shows it.
+  if not p.waterLevel and p.role ~= "ad" and (Parse.Has(p.text, "water") or Parse.Has(p.text, "wata")) then
+    p.askerLevel = ns.PlayerLevel(sender, guid)
+  end
   local matches = Match.Find(p, ns.Known())
   if #matches == 0 then return end
   if kind == "whisper" and not p.role then p.role = "ask" end
