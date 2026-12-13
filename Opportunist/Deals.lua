@@ -23,6 +23,7 @@ ns.Notice = Notice
 
 -- Stacks of the best conjured water in your bags.
 function ns.WaterStacks()
+  if ns.demo then return 0 end -- the tour never looks in your bags
   for _, id in ipairs(WATER) do
     local n = GetItemCount(id)
     if n > 0 then return math.floor(n / 20), id end

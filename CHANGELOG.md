@@ -4,6 +4,10 @@ All notable changes to Opportunist. The format follows [Keep a Changelog](https:
 
 ## [Unreleased]
 
+### Fixed
+
+- **The tour shows only made-up data:** hovering the market window's icon during `/opp demo` shows a plain tooltip (other addons no longer add your own counts or prices to it), and the water step no longer reads your bags. `/opp demo whatsnew` shows the What's new popup.
+
 ## [0.2.0] - 2026-12-12
 
 ### Fixed
