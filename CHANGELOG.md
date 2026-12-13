@@ -8,6 +8,10 @@ All notable changes to Opportunist. The format follows [Keep a Changelog](https:
 
 - **Water for their level:** a water ask that names no level is read as the best water the asker can drink (a level 48 wants level 45 water, 55 and up level 55), when the game shows their level: in view, seen in view in the last 10 minutes, or on your friends list or guild roster. You're only told when you can conjure it. No /who: the game allows that only on a key press.
 
+### Fixed
+
+- **More ways to ask for water by level:** "LF water 55", "WTB 55+ water", "LF 55 mage water", "water (55)" and "water for 55" now count as level 55 water, so a mage who can't make it isn't told. "LF 60 water" is still 3 stacks.
+
 ## [0.2.0] - 2026-12-12
 
 ### Fixed
