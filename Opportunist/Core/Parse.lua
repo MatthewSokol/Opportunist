@@ -48,8 +48,20 @@ function Parse.WaterLevel(text)
   local n = text:match("%f[%w]lv?l%s*(%d+)") or text:match("%f[%w]level%s*(%d+)") or text:match("%f[%d](%d+)%s*lv?l%f[%W]")
     or text:match("%f[%d](%d+)%s*level%f[%W]")
   if n then return tonumber(n) end
-  n = tonumber(text:match("%f[%d](%d+)%s*water"))
+  n = tonumber(text:match("%f[%d](%d+)%s*water") or text:match("%f[%d](%d+)%s*mage%s+water"))
   if n and WATER_LEVELS[n] then return n end
+  -- "55+ water", "water 55", "water (55)", "water 60+": a level, as long as no g, s or "stacks" follows.
+  -- "60 water" alone stays a count (3 stacks).
+  n = text:match("%f[%d](%d+)%+%s*water") or text:match("%f[%d](%d+)%+%s*mage%s+water")
+  if not n then
+    local num, after = text:match("water%s*[%(%[]?%s*(%d+)%+?%s*[%)%]]?%f[%W](.*)$")
+    if num and not (after:match("^%s*x") or after:match("^%s*stacks?%f[%A]")) then n = num end
+  end
+  n = tonumber(n)
+  if n and (WATER_LEVELS[n] or n == 60) then return n end
+  -- "water for 55", "water for my 30": the asker's level.
+  n = tonumber(text:match("water%s+for%s+m?y?%s*(%d+)%+?%f[%W]"))
+  if n and n >= 1 and n <= 60 then return n end
 end
 
 -- Stacks wanted: "2 stacks" -> 2; "40 water" -> 2 (20 a stack); "1 water" -> 1. nil when not said.
