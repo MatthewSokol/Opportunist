@@ -441,6 +441,9 @@ local function Build()
   icon:SetScript("OnEnter", function(self)
     local t = self.thing or {}
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    if ns.demo then -- built by hand: other addons add the player's real data to item and spell tooltips
+      ns.DemoTooltip(t); GameTooltip:Show(); return
+    end
     -- a recipe you know shows its reagents; otherwise the item it makes, or the spell
     if t.spell and (t.recipe or not t.item) then GameTooltip:SetSpellByID(t.spell) elseif t.item then GameTooltip:SetItemByID(t.item) end
     GameTooltip:Show()

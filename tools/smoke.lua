@@ -449,10 +449,24 @@ if SCENARIO == "demo" then
   EXPECT("auto-send step: the card says it wasn't sent", auto)
   EXPECT("deals step: the yes notice", water)
   EXPECT("cooldowns step: the AH notice", ahNote)
+  local realTips = 0
+  for _, m in ipairs({ "SetItemByID", "SetSpellByID", "SetHyperlink", "SetBagItem" }) do GameTooltip[m] = function() realTips = realTips + 1 end end
   SLASH("demo market")
   local _, list = NS.MarketWindowState()
   for _, it in ipairs(list) do if it.key == "cd:arcanite" then mkt = true end end
   EXPECT("market step: the made-up market lists arcanite", mkt and OpportunistMarketFrame:IsShown())
+  local _, _, ui = NS.MarketWindowState()
+  ui.icon:GetScript("OnEnter")(ui.icon)
+  EXPECT("the demo tooltip is built by hand", (NS.demo.tooltips or 0) == 1 and realTips == 0, realTips)
+  STUB.items[8079] = 200
+  SLASH("demo deals")
+  local bags = false
+  for _, l in ipairs(LOG) do if l:find("you have 0. Start conjuring", 1, true) then bags = true end end
+  EXPECT("the tour ignores real bags (200 water in them)", bags)
+  STUB.items[8079] = nil
+  SLASH("demo whatsnew")
+  EXPECT("demo whatsnew stages the popup", OpportunistWhatsNew and OpportunistWhatsNew:IsShown())
+  OpportunistWhatsNew:Hide()
   SLASH("log verbose"); SLASH("off"); SLASH("tip arcanite 9g")
   NS.ShareObservation("cd:arcanite", "tip", "ask", 50000, 1, time()); TICK(60)
   EXPECT("no addon messages", #STUB.addon == 0, #STUB.addon)

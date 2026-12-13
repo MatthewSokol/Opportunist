@@ -235,8 +235,24 @@ ns.AddCommand("demo", function(arg)
     if ns.DemoShots then ns.DemoShots(rest) else ns.Print("Screenshot mode is only in development builds.") end
     return
   end
+  if arg == "whatsnew" then ns.ShowWhatsNew("whatsnew", ns.WhatsNew); return end -- for its screenshot, not a tour step
   for i, s in ipairs(STEPS) do if s.key == arg then ns.StartDemo(i); return end end
   local keys = {}
   for _, s in ipairs(STEPS) do keys[#keys + 1] = s.key end
-  ns.Print("/opp demo [next, back, off or a step: %s]", table.concat(keys, ", "))
+  ns.Print("/opp demo [next, back, off or a step: %s]; /opp demo whatsnew shows the What's new popup", table.concat(keys, ", "))
 end, "/opp demo - a two-minute tour of every feature, with made-up data (next, back, off, or a step's name)")
+
+-- A tooltip for a real item or spell, built with SetText and AddLine: never SetItemByID, SetSpellByID or
+-- SetHyperlink, which other addons fill with the player's own data (counts, characters, prices).
+function ns.DemoTooltip(t)
+  local name, quality = t.name, nil
+  if t.item and rawget(_G, "GetItemInfo") then
+    local n, _, q = GetItemInfo(t.item)
+    name, quality = name or n, q
+  end
+  local c = quality and rawget(_G, "ITEM_QUALITY_COLORS") and ITEM_QUALITY_COLORS[quality]
+  GameTooltip:SetText(name or "?", c and c.r or 1, c and c.g or 0.82, c and c.b or 0)
+  GameTooltip:AddLine(t.recipe and "Profession recipe" or (t.item and "Item" or "Spell"), 1, 1, 1)
+  GameTooltip:AddLine("Tour: made-up market data", 1, 0.25, 0.25)
+  ns.demo.tooltips = (ns.demo.tooltips or 0) + 1
+end
