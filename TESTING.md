@@ -62,6 +62,7 @@ tag: **[beta]** rows must pass before a CurseForge Beta, **[release]** rows befo
 - 2.3.2.12 [beta] Prices in the market window, the cards and the {market} whisper text are rounded to 3 figures: an arcanite transmute reads like "16g 50s", never down to the copper.
 - 2.3.7.1 [beta] On a mage below 60: `/opp test WTB lvl 55 water` makes no card, and `/opp why` says "they want level 55 water; you make up to level N". `/opp test LF water` (no level) and an ask for the best water you know still make cards.
 - 2.3.7.2 [beta] On a mage below 50, in a city: a high-level player in view says "LF mage water" (no level): no card, and with logging on verbose the skip says "they're level N, so level M water". A low-level player asking the same gets a card.
+- 2.3.7.3 [beta] On your level 25 mage: `/opp test LF water 55`, `/opp test WTB 55+ water` and `/opp test need water for 55` make no card; `/opp why` says "they want level 55 water; you make up to level 15". `/opp test LF mage water` still makes one.
 - 2.3.2.5 [release] After an evening in Trade: no plain item sales ("WTS [some gear] 50g") show in the market window; crafting asks do.
 - 2.3.2.3 [backlog] A card for "LF arcanite bar 50g, no mats" says "offers 50g with your mats" and compares it with the seller's-mats market, not the tip.
 - 2.3.3 [beta] `/opp share` says "send to Friends and guild, accept from Friends and guild"; the settings page has a Market sharing section with both dropdowns, and a change there shows in `/opp share`.
