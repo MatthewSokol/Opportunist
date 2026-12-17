@@ -4,6 +4,11 @@ All notable changes to Opportunist. The format follows [Keep a Changelog](https:
 
 ## [Unreleased]
 
+### Fixed
+
+- **Offers aren't asks:** "anyone need mage water", "who wants a port" and the like are someone offering, so they no longer make a card.
+- **The enchant they linked:** a linked recipe or enchant is matched by what it is, not by the words in its name: "[Enchant Boots - Greater Stamina]" no longer matches your Enchant Chest - Stamina. Asks naming "greater" (or lesser, minor...) or another slot don't match a plain one either.
+
 ### Added
 
 - **Water for their level:** a water ask that names no level is read as the best water the asker can drink (a level 48 wants level 45 water, 55 and up level 55), when the game shows their level: in view, seen in view in the last 10 minutes, or on your friends list or guild roster. You're only told when you can conjure it. No /who: the game allows that only on a key press.

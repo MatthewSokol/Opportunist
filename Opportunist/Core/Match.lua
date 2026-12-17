@@ -28,6 +28,19 @@ local function Spans(text, words, notBefore)
   return out
 end
 
+-- Words that make a different enchant of the same name ("greater stamina" is not "stamina").
+local QUALIFIERS = { lesser = true, minor = true, greater = true, superior = true, major = true, mighty = true, strong = true }
+-- Enchant slots: an ask naming a slot other than the recipe's isn't for that recipe.
+local SLOTS = { "boots", "bracer", "bracers", "chest", "cloak", "gloves", "shield", "weapon", "2h", "2h weapon" }
+local function OtherSlot(text, name)
+  local slot = name:match("^enchant (.-) %- ")
+  if not slot then return false end
+  for _, s in ipairs(SLOTS) do
+    if Parse.Has(text, s) and not slot:find(s, 1, true) and not s:find(slot, 1, true) then return true end
+  end
+  return false
+end
+
 -- The part after " - " of an enchant name ("enchant weapon - crusader" -> "crusader"), if it's specific enough.
 local function Suffix(name)
   local tail = name:match(" %- (.+)$")
@@ -76,7 +89,13 @@ function Match.Find(p, known)
       local words = { name }
       local tail = Suffix(name)
       if tail then words[#words + 1] = tail end
-      for _, span in ipairs(Spans(text, words)) do add("craft:" .. rid, "craft", true, span, { recipeID = rid }) end
+      for _, span in ipairs(Spans(p.plain or text, words)) do
+        -- "stamina" alone isn't "greater stamina", and "chest - stamina" isn't asked for with another slot named
+        local before = (p.plain or text):sub(1, span.s - 1):match("(%a+)%s*$")
+        if not (tail and QUALIFIERS[before]) and not (tail and OtherSlot(p.plain or text, name)) then
+          add("craft:" .. rid, "craft", true, span, { recipeID = rid })
+        end
+      end
     end
   end
 

@@ -16,7 +16,10 @@ function Parse.Has(text, phrase) return Parse.Find(text, phrase) ~= nil end
 local ASK = { "lf", "lfa", "looking for", "need", "needs", "needing", "wtb", "anyone", "any1", "who can", "can someone",
   "can anyone", "can any", "somebody", "someone", "who has", "any chance", "pls", "please", "plz", "can you", "could you",
   "do you", "wtt" }
+-- "anyone need water?" and "who wants a port" offer something: they beat the ask words ("anyone", "need").
 local AD = { "lfw", "lf work", "wts", "selling", "can craft", "can make", "i can do", "i make", "i craft", "offering",
+  "anyone need", "anyone needs", "anyone needing", "any1 need", "anybody need", "anyone want", "anyone wants",
+  "anybody want", "who needs", "who wants", "who else needs", "giving away", "handing out",
   "your mats", "ur mats", "yo mats", "my services", "tips appreciated", "free of charge" }
 local TIP = { "tip", "tips", "tipping", "tipped", "will pay", "pay", "paying", "fee", "reward", "for your time" }
 
@@ -110,8 +113,11 @@ function Parse.Message(raw)
   local text = raw:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|H.-|h%[?(.-)%]?|h", function(name)
     p.linkNames[#p.linkNames + 1] = name:lower(); return name
   end):gsub("|T.-|t", "")
-  text = " " .. text:lower():gsub("[%*%!%?,;:\"%(%)<>]", " "):gsub("%s+", " ") .. " "
+  local function Norm(s) return " " .. s:lower():gsub("[%*%!%?,;:\"%(%)<>]", " "):gsub("%s+", " ") .. " " end
+  text = Norm(text)
   p.text = text
+  -- The words outside links: a link is matched by its id, not by the words of its name.
+  p.plain = Norm(raw:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|H.-|h.-|h", " "):gsub("|T.-|t", ""))
 
   local function any(list) for _, w in ipairs(list) do if Parse.Has(text, w) then return w end end end
   local ad, ask = any(AD), any(ASK)
