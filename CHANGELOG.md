@@ -4,10 +4,7 @@ All notable changes to Opportunist. The format follows [Keep a Changelog](https:
 
 ## [Unreleased]
 
-### Fixed
-
-- **Offers aren't asks:** "anyone need mage water", "who wants a port" and the like are someone offering, so they no longer make a card.
-- **The enchant they linked:** a linked recipe or enchant is matched by what it is, not by the words in its name: "[Enchant Boots - Greater Stamina]" no longer matches your Enchant Chest - Stamina. Asks naming "greater" (or lesser, minor...) or another slot don't match a plain one either.
+## [0.3.0] - 2026-12-19
 
 ### Added
 
@@ -15,6 +12,8 @@ All notable changes to Opportunist. The format follows [Keep a Changelog](https:
 
 ### Fixed
 
+- **Offers aren't asks:** "anyone need mage water", "who wants a port" and the like are someone offering, so they no longer make a card.
+- **The enchant they linked:** a linked recipe or enchant is matched by what it is, not by the words in its name: "[Enchant Boots - Greater Stamina]" no longer matches your Enchant Chest - Stamina. Asks naming "greater" (or lesser, minor...) or another slot don't match a plain one either.
 - **More ways to ask for water by level:** "LF water 55", "WTB 55+ water", "LF 55 mage water", "water (55)" and "water for 55" now count as level 55 water, so a mage who can't make it isn't told. "LF 60 water" is still 3 stacks.
 
 ## [0.2.0] - 2026-12-12

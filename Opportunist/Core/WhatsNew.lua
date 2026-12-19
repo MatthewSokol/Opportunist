@@ -5,6 +5,11 @@ local _, ns = ...
 ns = ns or _G.ns
 
 ns.WhatsNew = {
+  { v = "0.3.0",
+    "Water asks with no level go by the asker's level, when the game shows it.",
+    "Offers like \"anyone need water?\" no longer make a card.",
+    "A linked enchant matches only that enchant, not one with a similar name.",
+  },
   { v = "0.2.0",
     "Take the tour: /opp demo shows every feature on made-up data.",
     "Water asks with a level count only when you can make that water.",
