@@ -15,16 +15,16 @@ tag: **[beta]** rows must pass before a CurseForge Beta, **[release]** rows befo
 
 ### 2.1 Smoke
 
-- 2.1.1 [beta] Full game restart (new addon): no Lua errors at login; `/opp help` lists the commands.
+- [x] 2.1.1 [beta] Full game restart (new addon): no Lua errors at login; `/opp help` lists the commands.
 - 2.1.2 [backlog] `/opp` opens Esc > Options > AddOns > Opportunist; every section shows, every dropdown opens and saves.
 - 2.1.3 [backlog] `/opp log` shows your level unchanged; set it to basic or verbose if it says off.
 
 ### 2.2 First version (unit 0.1.0: PRs parse, market, conditions, react, waterboy, settings, docs)
 
 - 2.2.1 [backlog] Open each profession window once; `/opp recipes` lists them, with cooldowns (Arcanite, Mooncloth...). *journal: recipes-read*
-  - 2.2.1.fix [backlog] Found in play: recipes were saved without their profession (Forever's GetTradeSkillLine returns the name first) and every rescan was journaled. Fixed in PR #8. *auto executed*
+  - [x] 2.2.1.fix [backlog] Found in play: recipes were saved without their profession (Forever's GetTradeSkillLine returns the name first) and every rescan was journaled. Fixed in PR #8. *auto executed*
   - 2.2.1.retest [backlog] Open your profession windows again: `/opp recipes` now names the professions ("alchemy 15"), not "?". *journal: recipes-read*
-- 2.2.2 [beta] `/opp test LF arcanite 5g tip` on a character with the cooldown ready: a card shows the request, "no market yet" or the market comparison, Send/Edit/Mute; Send prints "(test, not sent)".
+- [x] 2.2.2 [beta] `/opp test LF arcanite 5g tip` on a character with the cooldown ready: a card shows the request, "no market yet" or the market comparison, Send/Edit/Mute; Send prints "(test, not sent)".
 - 2.2.3 [backlog] Card buttons: drag to move (stays after `/reload`), X dismisses, Edit opens `/w Testplayer ...` in the chat box, Mute hides that player.
 - 2.2.4 [release] In Orgrimmar or another city for 15 minutes: real Trade requests for things you can do show as cards and chat highlights; ads ("LFW", "WTS") never do. *journal: opportunity*
 - 2.2.5 [release] Send on a real card whispers the customer the offer text. *journal: sent*
@@ -43,7 +43,7 @@ tag: **[beta]** rows must pass before a CurseForge Beta, **[release]** rows befo
 
 ### 2.3 Market trends and sharing (next unit: PRs trends, sharing)
 
-- 2.3.1 [beta] `/reload` with your existing market: no Lua errors; `/opp market` opens the market window (nothing printed in chat) listing what you had. Esc closes it; it drags. *journal: login*
+- [x] 2.3.1 [beta] `/reload` with your existing market: no Lua errors; `/opp market` opens the market window (nothing printed in chat) listing what you had. Esc closes it; it drags. *journal: login*
 - 2.3.2 [backlog] In the window: pick a service; its icon shows (hover: tooltip, shift-click: link in chat), with market price, buyers (WTB), sellers (WTS), range and a suggested minimum. The 24h, 7d, 30d and 1y buttons change the graph (gold bars, green and red ticks).
 - 2.3.2.1 [backlog] "Buyer's mats" and "Seller's mats" switch the numbers; the line under the stats shows the other one. Search and "Sort: biggest moves" work; `/opp market trend` opens it sorted by moves.
 - 2.3.2.2 [backlog] After an evening in a city: a cooldown with both WTB and WTS seen shows a market price between the two, and WTS bars like "WTS arcanite 55g" land under Seller brings mats.
@@ -60,8 +60,8 @@ tag: **[beta]** rows must pass before a CurseForge Beta, **[release]** rows befo
 - 2.3.2.10 [backlog] The market graph's x axis has five labels: hours for 24h, days for 7d and 30d, months for 1y, "now" at the right; the color key sits below them.
 - 2.3.2.11 [backlog] `/opp market`: "Total data points: N (last 7d)" shows under the list, and the detail says how many data points the selected thing has. Hover a dot on the graph: the tooltip gives that period's time span, the market price "from N data points", and the bid and ask with their counts; an empty period says "No data points".
 - 2.3.2.12 [backlog] Prices in the market window, the cards and the {market} whisper text are rounded to 3 figures: an arcanite transmute reads like "16g 50s", never down to the copper.
-- 2.3.7.1 [beta] On a mage below 60: `/opp test WTB lvl 55 water` makes no card, and `/opp why` says "they want level 55 water; you make up to level N". `/opp test LF water` (no level) and an ask for the best water you know still make cards.
-- 2.3.7.4 [beta] `/opp test anyone need mage water` makes no card (an offer); `/opp test need mage water pls` does. On an enchanter: `/opp test LF enchant boots greater stamina` gives no card for a plain or chest Stamina enchant you know.
+- [x] 2.3.7.1 [beta] On a mage below 60: `/opp test WTB lvl 55 water` makes no card, and `/opp why` says "they want level 55 water; you make up to level N". `/opp test LF water` (no level) and an ask for the best water you know still make cards.
+- [x] 2.3.7.4 [beta] `/opp test anyone need mage water` makes no card (an offer); `/opp test need mage water pls` does. On an enchanter: `/opp test LF enchant boots greater stamina` gives no card for a plain or chest Stamina enchant you know.
 - 2.3.7.2 [release] On a mage below 50, in a city: a high-level player in view says "LF mage water" (no level): no card, and with logging on verbose the skip says "they're level N, so level M water". A low-level player asking the same gets a card.
 - 2.3.7.3 [release] On your level 25 mage: `/opp test LF water 55`, `/opp test WTB 55+ water` and `/opp test need water for 55` make no card; `/opp why` says "they want level 55 water; you make up to level 15". `/opp test LF mage water` still makes one.
 - 2.3.2.5 [backlog] After an evening in Trade: no plain item sales ("WTS [some gear] 50g") show in the market window; crafting asks do.
