@@ -10,3 +10,11 @@ Every change made to this project's CurseForge pages through the browser: the pl
 - **Done (2026-12-20, finished by 18:07 UTC):** sign-in checked first; social link added and General saved ("Changes saved successfully"); source set to GitHub with the repo URL and saved. Read back: social link GitHub (type 13) https://github.com/MatthewSokol/Opportunist; source host GitHub, https://github.com/MatthewSokol/Opportunist, no automatic packaging.
 - **Not done:** nothing.
 - **Validation:** pending: the validation page, checked in incognito.
+
+## 2026-12-20: Base slug (opportunist-crafter-alerts → opportunist)
+
+- **Why:** CurseForge keeps the slug made from the name at creation; the subtitle stuck in the address (wow-mod-seo 0.10.0, base slug rule).
+- **Plan:** approval page "Opportunist CurseForge slug", row 1.1: General → Slug `opportunist-crafter-alerts` → `opportunist`, nothing else. Row 1.2 (no tick): no repo, skill or note links the old address; the TOC links `curseforge.com/projects/1860189`.
+- **Checks:** signed in, project 1860189 opens on General (23:30 UTC); `opportunist` is free (site 404, cfwidget 404).
+- **Backup:** `docs/curseforge-backup/2026-12-20/general-slug.json` (name, slug, summary, 23:31 UTC).
+- **Approved:** pending.
