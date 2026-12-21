@@ -35,6 +35,7 @@ local lastScan
 local function Scan()
   if not (TS and TS.GetAllRecipeIDs and TS.GetRecipeInfo) then return end
   if TS.IsTradeSkillLinked and TS.IsTradeSkillLinked() then return end -- someone else's profession
+  ns.LagCount("recipe_scan")
   local cdb = ns.CharDB()
   local prof = ProfessionKey()
   local seen, count = {}, 0

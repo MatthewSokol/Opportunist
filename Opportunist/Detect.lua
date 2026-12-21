@@ -64,6 +64,7 @@ function ns.HandleMessage(event, msg, sender, channel, guid, test)
   end
   local matches = Match.Find(p, ns.Known())
   if #matches == 0 then return end
+  ns.LagCount("match")
   if kind == "whisper" and not p.role then p.role = "ask" end
   -- Judge the offer against the market as it was, then add the offer to it.
   local opp = ns.Judge(event, p, matches, msg, sender, channel, guid, kind, test)
@@ -119,6 +120,7 @@ local f = CreateFrame("Frame")
 f:SetScript("OnEvent", function(_, event, msg, sender, _, channelName, _, _, _, _, baseName, _, _, guid)
   if ns.demo then return end -- paused during the tour
   if ns.IsSecret(msg, sender, channelName, baseName, guid) then return end
+  ns.LagCount("chat")
   local ok, err = pcall(ns.HandleMessage, event, msg, sender, baseName or channelName, guid)
   if not ok then ns.Log("basic", "|cffff4040error reading chat:|r %s", tostring(err)) end
 end)
