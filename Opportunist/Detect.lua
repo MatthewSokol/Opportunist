@@ -55,6 +55,7 @@ function ns.HandleMessage(event, msg, sender, channel, guid, test)
   local db = ns.DB()
   if not (db and db.enabled) or type(msg) ~= "string" or type(sender) ~= "string" then return end
   if ns.FirstName(sender) == ns.FirstName(UnitName("player")) and not test then return end
+  if not test then ns.LagCount("chat") end -- only lines Opportunist reads: not while off or in the tour
   ns.NoteWhere(event, channel, sender, guid) -- before matching: anyone's chat says where they are
   local kind = ChannelKind(event, channel)
   local p = Parse.Message(msg)
@@ -120,7 +121,6 @@ local f = CreateFrame("Frame")
 f:SetScript("OnEvent", function(_, event, msg, sender, _, channelName, _, _, _, _, baseName, _, _, guid)
   if ns.demo then return end -- paused during the tour
   if ns.IsSecret(msg, sender, channelName, baseName, guid) then return end
-  ns.LagCount("chat")
   local ok, err = pcall(ns.HandleMessage, event, msg, sender, baseName or channelName, guid)
   if not ok then ns.Log("basic", "|cffff4040error reading chat:|r %s", tostring(err)) end
 end)

@@ -518,5 +518,9 @@ if SCENARIO == "laglens" then
   EXPECT("state is a small plain table", type(s) == "table" and s.enabled == true and s.cards == 0 and s.share_outbox == 0, s and (tostring(s.enabled) .. " " .. tostring(s.cards) .. " " .. tostring(s.share_outbox)))
   FIRE("CHAT_MSG_CHANNEL", "LF arcanite transmute 5g tip", "Somebody", "", "2. Trade - City", "", 0, 0, "", "Trade - City")
   EXPECT("chat counted", (LAGLENS.counts["Opportunist/chat"] or 0) == 1, LAGLENS.counts["Opportunist/chat"])
+  SLASH("off")
+  FIRE("CHAT_MSG_CHANNEL", "LF arcanite transmute 5g tip", "Somebody", "", "2. Trade - City", "", 0, 0, "", "Trade - City")
+  EXPECT("no chat counted while off", (LAGLENS.counts["Opportunist/chat"] or 0) == 1, LAGLENS.counts["Opportunist/chat"])
+  SLASH("on")
   for k in pairs(LAGLENS.counts) do EXPECT("count key is a constant word: " .. k, not k:find("Somebody") and not k:find("arcanite")) end
 end
