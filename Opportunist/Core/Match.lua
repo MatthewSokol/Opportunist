@@ -120,10 +120,12 @@ function Match.Find(p, known)
   end
   -- Water and lockpicking.
   -- Water asked for by level, name or link needs a rank of Conjure Water this character knows.
-  -- With no level said, the asker's own level stands in (they want the best they can drink).
-  local waterNeed, byAsker = p.waterLevel, false
+  -- With no level said, the asker's own level stands in (they want the best they can drink). When the game
+  -- doesn't show it either, assume the top water: most water bought in Trade is for high levels.
+  local waterNeed, byAsker, assumed = p.waterLevel, false, false
   for _, id in ipairs(p.items or {}) do local w = Catalog.WaterByItem(id); if w then waterNeed = w.level end end
   if not waterNeed and p.askerLevel then waterNeed, byAsker = p.askerLevel, true end
+  if not waterNeed and p.role ~= "ad" then waterNeed, assumed = Catalog.WATER[#Catalog.WATER].level, true end
   local waterRank = waterNeed and Catalog.WaterFor(waterNeed)
   for key, svc in pairs(Catalog.SERVICES) do
     for _, span in ipairs(Spans(text, svc.words)) do
@@ -131,7 +133,8 @@ function Match.Find(p, known)
       if key == "water" and waterRank and mine then
         extra.waterLevel = waterRank.level
         if (known.waterLevel or 0) < waterRank.level then
-          local asked = byAsker and ("they're level %d, so level %d water"):format(waterNeed, waterRank.level)
+          local asked = assumed and ("no level said and theirs isn't known, so level %d water"):format(waterRank.level)
+            or byAsker and ("they're level %d, so level %d water"):format(waterNeed, waterRank.level)
             or ("they want level %d water"):format(waterRank.level)
           mine, extra.whyNot = false, ("%s; you make up to level %d"):format(asked, known.waterLevel or 0)
         end

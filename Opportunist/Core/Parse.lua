@@ -60,6 +60,8 @@ function Parse.WaterLevel(text)
     local num, after = text:match("water%s*[%(%[]?%s*(%d+)%+?%s*[%)%]]?%f[%W](.*)$")
     if num and not (after:match("^%s*x") or after:match("^%s*stacks?%f[%A]")) then n = num end
   end
+  -- A level last in a water ask: "wtb 2 stacks of mage water and food please, (55)" (parentheses read as spaces).
+  if not n then n = text:match("%s(%d+)%+?%s*$") end
   n = tonumber(n)
   if n and (WATER_LEVELS[n] or n == 60) then return n end
   -- "water for 55", "water for my 30": the asker's level.
