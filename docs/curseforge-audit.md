@@ -17,4 +17,8 @@ Every change made to this project's CurseForge pages through the browser: the pl
 - **Plan:** approval page "Opportunist CurseForge slug", row 1.1: General → Slug `opportunist-crafter-alerts` → `opportunist`, nothing else. Row 1.2 (no tick): no repo, skill or note links the old address; the TOC links `curseforge.com/projects/1860189`.
 - **Checks:** signed in, project 1860189 opens on General (23:30 UTC); `opportunist` is free (site 404, cfwidget 404).
 - **Backup:** `docs/curseforge-backup/2026-12-20/general-slug.json` (name, slug, summary, 23:31 UTC).
-- **Approved:** pending.
+- **Approved:** row 1.1 ticked (hash b6472162, matching the row) and "Proceed with UI driven update" clicked 2026-12-21 20:24 UTC; the user also said "Done, go ahead" in chat.
+- **Done (2026-12-21):** access rechecked (signed in, General showed the backed-up values); Slug field set to `opportunist`, nothing else; Save gave "Changes saved successfully". Read back after reload: the Project Page link is https://www.curseforge.com/wow/addons/opportunist; cfwidget lists the same URL.
+- **Old address:** https://www.curseforge.com/wow/addons/opportunist-crafter-alerts still serves the project's page (no redirect, no 404), so old links keep working.
+- **Not done:** nothing. Links: none to update (row 1.2).
+- **Validation:** pending: the validation page, checked in incognito.
