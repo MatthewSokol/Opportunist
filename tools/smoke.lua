@@ -239,6 +239,7 @@ if SCENARIO == "deals" then
   NS.DismissCard(NS.CardsShown()[1])
   STUB.level, STUB.visible = oldLevel, oldVisible
   STUB.spells[6127] = nil
+  STUB.spells[10140] = true -- the top water (55): an ask from someone whose level isn't known fits
   local opp = NS.HandleMessage("CHAT_MSG_SAY", "LF mage water 2 stacks pls", "Mo", nil, nil)
   EXPECT("water ask is a card", opp and opp.match.key == "svc:water", opp and opp.summary)
   CLICK(OpportunistCard1.send, "Send water")

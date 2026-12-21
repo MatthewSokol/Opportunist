@@ -1,4 +1,5 @@
 # Release testing checklist
+- 2.3.7.5 [beta] [P1] On your level 25 mage: `/opp test wtb 2 stacks of mage water and food please, (55)` and `/opp test wtb MAGE WATER` make no card; `/opp why` says "level 55 water" and "theirs isn't known" for the second. A level 22 in view asking "LF mage water" still gets a card.
 
 The standing checklist for the next release. Every row starts with an outline id so you can point at it, and a tier
 tag: **[beta]** rows must pass before a CurseForge Beta, **[release]** rows before promoting it to Release,
