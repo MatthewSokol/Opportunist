@@ -6,6 +6,7 @@
 ## X-License: MIT
 ## X-Website: https://www.curseforge.com/projects/1860189
 ## X-Curse-Project-ID: 1860189
+## OptionalDeps: LagLens
 ## SavedVariables: OpportunistDB
 ## SavedVariablesPerCharacter: OpportunistCharDB
 ## Category: Professions
@@ -34,6 +35,7 @@ CdProfit.lua
 Settings.lua
 Demo.lua
 WhatsNewPopup.lua
+LagLensReports.lua
 #@do-not-package@
 DemoShots.lua
 #@end-do-not-package@

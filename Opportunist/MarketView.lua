@@ -18,6 +18,7 @@ function ns.Observe(p, matches, sender)
   local mode = p.mode == "price" and "price" or "tip"
   local ok = Market.Observe(ns.DB().market, key, mode, p.role, p.amount, hash, now)
   if ok then
+    ns.LagCount("observe")
     ns.Log("verbose", "market: %s %s %s (%s)", key, mode, ns.Money(p.amount), p.role)
     if ns.ShareObservation then ns.ShareObservation(key, mode, p.role, p.amount, hash, now) end
   end

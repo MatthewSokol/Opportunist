@@ -23,6 +23,10 @@ local PREFIX = "|cffe6b422Opportunist|r: "
 local LEVELS = { off = 0, basic = 1, verbose = 2 }
 ns.LOG_LEVELS = { "off", "basic", "verbose" }
 
+-- LagLens (optional): counts of work that can cost time, so a hitch can be traced to it. Keys are constant
+-- words; no names or chat text ever go to LagLens. Each helper does nothing without LagLens.
+function ns.LagCount(key, n) local LL = rawget(_G, "LagLens"); if LL and LL.Count then LL.Count("Opportunist", key, n) end end
+
 function ns.Print(fmt, ...)
     local msg = select("#", ...) > 0 and fmt:format(...) or fmt
     DEFAULT_CHAT_FRAME:AddMessage(PREFIX .. (ns.DemoMarked() and "|cffff4040DEMO|r " or "") .. msg)

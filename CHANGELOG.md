@@ -4,6 +4,10 @@ All notable changes to Opportunist. The format follows [Keep a Changelog](https:
 
 ## [Unreleased]
 
+### Added
+
+- **LagLens reports:** with LagLens installed, Opportunist tells it how much chat it read, how many asks matched, market observations, recipe scans and shared market messages, and its state (cards on screen, sharing queue), so a hitch can be traced. No names or chat text go to LagLens. Without LagLens nothing changes.
+
 ## [1.0.0] - 2026-12-21
 
 The first full release: the same addon as the 0.3.0 Beta, now on CurseForge's Release channel.

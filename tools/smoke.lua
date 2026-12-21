@@ -1,5 +1,5 @@
 -- Drives the addon in tools/run.js's stubbed WoW (tools/wowstub.lua). One run per scenario below.
--- scenarios: basic market conditions react deals settings share cdprofit demo whatsnew
+-- scenarios: basic market conditions react deals settings share cdprofit demo whatsnew laglens
 FIRE("ADDON_LOADED", "Opportunist")
 FIRE("PLAYER_LOGIN")
 FIRE("PLAYER_ENTERING_WORLD")
@@ -510,4 +510,17 @@ if SCENARIO == "whatsnew" then
   EXPECT("/opp whatsnew shows it again", OpportunistWhatsNew:IsShown())
   OpportunistWhatsNew:Hide()
   EXPECT("and doesn't lower the version seen", db.lastSeenVersion == NS.WhatsNew[1].v, db.lastSeenVersion)
+end
+
+if SCENARIO == "laglens" then
+  EXPECT("registers a provider at load", type(LAGLENS.provider) == "function")
+  local s = LAGLENS.provider("api")
+  EXPECT("state is a small plain table", type(s) == "table" and s.enabled == true and s.cards == 0 and s.share_outbox == 0, s and (tostring(s.enabled) .. " " .. tostring(s.cards) .. " " .. tostring(s.share_outbox)))
+  FIRE("CHAT_MSG_CHANNEL", "LF arcanite transmute 5g tip", "Somebody", "", "2. Trade - City", "", 0, 0, "", "Trade - City")
+  EXPECT("chat counted", (LAGLENS.counts["Opportunist/chat"] or 0) == 1, LAGLENS.counts["Opportunist/chat"])
+  SLASH("off")
+  FIRE("CHAT_MSG_CHANNEL", "LF arcanite transmute 5g tip", "Somebody", "", "2. Trade - City", "", 0, 0, "", "Trade - City")
+  EXPECT("no chat counted while off", (LAGLENS.counts["Opportunist/chat"] or 0) == 1, LAGLENS.counts["Opportunist/chat"])
+  SLASH("on")
+  for k in pairs(LAGLENS.counts) do EXPECT("count key is a constant word: " .. k, not k:find("Somebody") and not k:find("arcanite")) end
 end

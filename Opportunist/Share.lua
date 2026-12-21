@@ -59,6 +59,7 @@ local function Send(msg, kind, target)
   if ns.DemoBlocks() then return end
   local api = rawget(_G, "C_ChatInfo")
   if not (api and api.SendAddonMessage) then return end
+  ns.LagCount("share_out")
   pcall(api.SendAddonMessage, Wire.PREFIX, msg, kind, target)
 end
 
@@ -102,6 +103,8 @@ function ns.ShareObservation(key, mode, role, copper, hash, t)
   if #queue == 1 then C_Timer.After(30, Flush) end
 end
 
+function ns.ShareQueued() return #queue, #outbox end
+
 -- Your own observations since `since`, newest first, at most `max`.
 local function OwnSince(since, max)
   local out = {}
@@ -135,6 +138,7 @@ function ns.OnAddonMessage(prefix, msg, kind, sender)
   if ns.FirstName(sender) == ns.FirstName(UnitName("player")) then return end
   local audience = Audience(kind, sender)
   if not audience then return end
+  ns.LagCount("share_in")
   local now = time()
   local what, data = Wire.Unpack(msg, now, 50)
   if what == "req" then

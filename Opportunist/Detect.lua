@@ -55,6 +55,7 @@ function ns.HandleMessage(event, msg, sender, channel, guid, test)
   local db = ns.DB()
   if not (db and db.enabled) or type(msg) ~= "string" or type(sender) ~= "string" then return end
   if ns.FirstName(sender) == ns.FirstName(UnitName("player")) and not test then return end
+  if not test then ns.LagCount("chat") end -- only lines Opportunist reads: not while off or in the tour
   ns.NoteWhere(event, channel, sender, guid) -- before matching: anyone's chat says where they are
   local kind = ChannelKind(event, channel)
   local p = Parse.Message(msg)
@@ -64,6 +65,7 @@ function ns.HandleMessage(event, msg, sender, channel, guid, test)
   end
   local matches = Match.Find(p, ns.Known())
   if #matches == 0 then return end
+  ns.LagCount("match")
   if kind == "whisper" and not p.role then p.role = "ask" end
   -- Judge the offer against the market as it was, then add the offer to it.
   local opp = ns.Judge(event, p, matches, msg, sender, channel, guid, kind, test)

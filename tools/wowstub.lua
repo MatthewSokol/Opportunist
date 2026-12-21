@@ -188,3 +188,12 @@ function LOADFILE(src, name)
   log((ok and "loaded " or "ERROR load ") .. name .. (ok and "" or (": " .. e)))
 end
 setmetatable(_G, { __index = function(_, k) log("UNDEFINED GLOBAL read: " .. tostring(k)) end })
+
+-- A fake LagLens for the "laglens" scenario: records what Opportunist reports.
+if SCENARIO == "laglens" then
+  LAGLENS = { counts = {}, provider = nil }
+  LagLens = {
+    Count = function(addon, key, n) LAGLENS.counts[addon .. "/" .. key] = (LAGLENS.counts[addon .. "/" .. key] or 0) + (n or 1) end,
+    Provide = function(addon, fn) if addon == "Opportunist" then LAGLENS.provider = fn end end,
+  }
+end
