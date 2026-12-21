@@ -76,6 +76,7 @@ tag: **[beta]** rows must pass before a CurseForge Beta, **[release]** rows befo
 - 2.5.20.1 [backlog] [P2] `/opp demo`, then Next through all 8 steps: each step's panel sits beside its card, market window or settings (top center for tips and cooldowns), says DEMO, and the same lines show in chat; End tour closes it. Dragging the panel keeps it where you put it.
 - 2.5.20.2 [backlog] [P3] During the tour, Send, Counter, Edit, `/opp send` and the Send key binding whisper nobody: chat says "Not in the tour" with the text it would send. After End tour, `/opp market`, `/opp` settings and `/opp log` show your own data and level, unchanged.
 - 2.5.21.1 [backlog] [P3] After the full game restart with this build: a "What's new in Opportunist" popup shows once (icon, version, highlights, Take the tour, Close); Take the tour starts step 1 of 8. After `/reload` it doesn't come back; `/opp whatsnew` shows it again.
+- 2.6.1 [beta] [P1] With LagLens installed: `/reload`, then `/laglens api` lists Opportunist with enabled, cards, share_queued and share_outbox. After a minute in a city with Trade, `/laglens snap test` then `/laglens`: the seconds before show Opportunist's `chat` counts, and no names or chat text anywhere.
 
 ### 2.4 Gate
 
