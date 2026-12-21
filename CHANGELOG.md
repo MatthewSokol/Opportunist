@@ -4,6 +4,19 @@ All notable changes to Opportunist. The format follows [Keep a Changelog](https:
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-21
+
+The first full release: the same addon as the 0.3.0 Beta, now on CurseForge's Release channel.
+
+### Known issues
+
+These haven't been checked in play yet; report anything you see in the comments.
+
+- Real Trade requests in a city during a long session (cards and chat highlights, ads ignored), and Send on a real card.
+- A mage below 50 seeing no card when a high-level player in view asks for water without a level.
+- `/opp demo`: where each step's panel sits beside its card, window or settings.
+- `/opp recipes` should name each profession ("alchemy 15") after you open its window; older saves may still show "?" until then.
+
 ## [0.3.0] - 2026-12-19
 
 ### Added

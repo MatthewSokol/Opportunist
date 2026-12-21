@@ -26,8 +26,8 @@ tag: **[beta]** rows must pass before a CurseForge Beta, **[release]** rows befo
   - 2.2.1.retest [backlog] [P1] Open your profession windows again: `/opp recipes` now names the professions ("alchemy 15"), not "?". *journal: recipes-read*
 - [x] 2.2.2 [beta] `/opp test LF arcanite 5g tip` on a character with the cooldown ready: a card shows the request, "no market yet" or the market comparison, Send/Edit/Mute; Send prints "(test, not sent)".
 - 2.2.3 [backlog] [P3] Card buttons: drag to move (stays after `/reload`), X dismisses, Edit opens `/w Testplayer ...` in the chat box, Mute hides that player.
-- 2.2.4 [release] [P2] In Orgrimmar or another city for 15 minutes: real Trade requests for things you can do show as cards and chat highlights; ads ("LFW", "WTS") never do. *journal: opportunity*
-- 2.2.5 [release] [P2] Send on a real card whispers the customer the offer text. *journal: sent*
+- 2.2.4 [backlog] [P2] In Orgrimmar or another city for 15 minutes: real Trade requests for things you can do show as cards and chat highlights; ads ("LFW", "WTS") never do. *journal: opportunity*
+- 2.2.5 [backlog] [P2] Send on a real card whispers the customer the offer text. *journal: sent*
 - 2.2.6 [backlog] [P3] `/opp market` lists tips seen, with suggested minimums; `/opp tip arcanite suggest` sets one.
 - 2.2.7 [backlog] [P3] Only cooldowns on: a craft request gives nothing, a cooldown request still gives a card.
 - 2.2.8 [backlog] [P3] Join a group with a friend: requests stop. A customer grouping with you after a whisper doesn't stop them.
@@ -62,8 +62,8 @@ tag: **[beta]** rows must pass before a CurseForge Beta, **[release]** rows befo
 - 2.3.2.12 [backlog] [P3] Prices in the market window, the cards and the {market} whisper text are rounded to 3 figures: an arcanite transmute reads like "16g 50s", never down to the copper.
 - [x] 2.3.7.1 [beta] On a mage below 60: `/opp test WTB lvl 55 water` makes no card, and `/opp why` says "they want level 55 water; you make up to level N". `/opp test LF water` (no level) and an ask for the best water you know still make cards.
 - [x] 2.3.7.4 [beta] `/opp test anyone need mage water` makes no card (an offer); `/opp test need mage water pls` does. On an enchanter: `/opp test LF enchant boots greater stamina` gives no card for a plain or chest Stamina enchant you know.
-- 2.3.7.2 [release] [P2] On a mage below 50, in a city: a high-level player in view says "LF mage water" (no level): no card, and with logging on verbose the skip says "they're level N, so level M water". A low-level player asking the same gets a card.
-- 2.3.7.3 [release] [P2] On your level 25 mage: `/opp test LF water 55`, `/opp test WTB 55+ water` and `/opp test need water for 55` make no card; `/opp why` says "they want level 55 water; you make up to level 15". `/opp test LF mage water` still makes one.
+- 2.3.7.2 [backlog] [P2] On a mage below 50, in a city: a high-level player in view says "LF mage water" (no level): no card, and with logging on verbose the skip says "they're level N, so level M water". A low-level player asking the same gets a card.
+- 2.3.7.3 [backlog] [P2] On your level 25 mage: `/opp test LF water 55`, `/opp test WTB 55+ water` and `/opp test need water for 55` make no card; `/opp why` says "they want level 55 water; you make up to level 15". `/opp test LF mage water` still makes one.
 - 2.3.2.5 [backlog] [P3] After an evening in Trade: no plain item sales ("WTS [some gear] 50g") show in the market window; crafting asks do.
 - 2.3.2.3 [backlog] [P3] A card for "LF arcanite bar 50g, no mats" says "offers 50g with your mats" and compares it with the seller's-mats market, not the tip.
 - 2.3.3 [backlog] [P3] `/opp share` says "send to Friends and guild, accept from Friends and guild"; the settings page has a Market sharing section with both dropdowns, and a change there shows in `/opp share`.
@@ -73,7 +73,7 @@ tag: **[beta]** rows must pass before a CurseForge Beta, **[release]** rows befo
 
 ### 2.5 Demo tour and popups (unit 0.2.0: PRs demo tour, What's new)
 
-- 2.5.20.1 [release] [P2] `/opp demo`, then Next through all 8 steps: each step's panel sits beside its card, market window or settings (top center for tips and cooldowns), says DEMO, and the same lines show in chat; End tour closes it. Dragging the panel keeps it where you put it.
+- 2.5.20.1 [backlog] [P2] `/opp demo`, then Next through all 8 steps: each step's panel sits beside its card, market window or settings (top center for tips and cooldowns), says DEMO, and the same lines show in chat; End tour closes it. Dragging the panel keeps it where you put it.
 - 2.5.20.2 [backlog] [P3] During the tour, Send, Counter, Edit, `/opp send` and the Send key binding whisper nobody: chat says "Not in the tour" with the text it would send. After End tour, `/opp market`, `/opp` settings and `/opp log` show your own data and level, unchanged.
 - 2.5.21.1 [backlog] [P3] After the full game restart with this build: a "What's new in Opportunist" popup shows once (icon, version, highlights, Take the tour, Close); Take the tour starts step 1 of 8. After `/reload` it doesn't come back; `/opp whatsnew` shows it again.
 

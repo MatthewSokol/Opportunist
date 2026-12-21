@@ -5,6 +5,9 @@ local _, ns = ...
 ns = ns or _G.ns
 
 ns.WhatsNew = {
+  { v = "1.0.0",
+    "Opportunist 1.0.0: the first full release, the same features as 0.3.0.",
+  },
   { v = "0.3.0",
     "Water asks with no level go by the asker's level, when the game shows it.",
     "Offers like \"anyone need water?\" no longer make a card.",
