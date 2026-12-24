@@ -182,8 +182,8 @@ local function BuildList()
   local period = PERIODS[state.period]
   local recipes, now = ns.CharDB().recipes, Now()
   list, state.total = {}, 0
-  local known, mine = ns.Known(), ns.DB().marketMine
-  for _, row in ipairs(Market.Keys(ns.DB().market, now, period.secs)) do
+  local known, mine, store = ns.Known(), ns.DB().marketMine, ns.MarketStore()
+  for _, row in ipairs(Market.Keys(store, now, period.secs)) do
     if mine and not CanDo(row.key, known) then row = nil end
     local thing = row and Thing(row.key)
     if row then
@@ -191,7 +191,7 @@ local function BuildList()
     local f = state.filter
     if f == "" or label:lower():find(f, 1, true) or Catalog.Label(row.key, recipes):lower():find(f, 1, true) or row.key:find(f, 1, true) then
       local mode = (row.stats and row.stats.n or 0) >= (row.full and row.full.n or 0) and "tip" or "price"
-      local _, change = Market.Trend(ns.DB().market, row.key, mode, now, period.secs)
+      local _, change = Market.Trend(store, row.key, mode, now, period.secs)
       list[#list + 1] = { key = row.key, label = label, thing = thing, mode = mode, stats = mode == "tip" and row.stats or row.full,
         n = row.n, change = change, group = Group(row.key, recipes) }
       state.total = state.total + row.n
@@ -328,7 +328,7 @@ local function ShowDetail()
   local key = state.key
   ui.detail:SetShown(key ~= nil)
   if not key then return end
-  local period, db, now = PERIODS[state.period], ns.DB().market, Now()
+  local period, db, now = PERIODS[state.period], ns.MarketStore(), Now()
   local thing = Thing(key)
   ui.icon.tex:SetTexture(Icon(thing))
   ui.icon.thing = thing
@@ -394,7 +394,8 @@ local function Build()
   tinsert(UISpecialFrames, "OpportunistMarketFrame")
   ns.AddDemoMark(win, "TOPRIGHT", -32, -6)
   local title = rawget(win, "TitleText") or Text(win, "GameFontHighlight", 10, -5)
-  title:SetText("Opportunist market: tips and prices seen in chat")
+  title:SetText(("Opportunist market (%s): tips and prices seen in chat"):format(ns.MarketScope()))
+  ui.title = title
 
   -- left: search, sort, list
   local search = CreateFrame("EditBox", "OpportunistMarketSearch", win, "InputBoxTemplate")

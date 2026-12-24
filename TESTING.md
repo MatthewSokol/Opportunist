@@ -68,7 +68,7 @@ tag: **[beta]** rows must pass before a CurseForge Beta, **[release]** rows befo
 - 2.3.2.5 [backlog] [P3] After an evening in Trade: no plain item sales ("WTS [some gear] 50g") show in the market window; crafting asks do.
 - 2.3.2.3 [backlog] [P3] A card for "LF arcanite bar 50g, no mats" says "offers 50g with your mats" and compares it with the seller's-mats market, not the tip.
 - 2.3.3 [backlog] [P3] `/opp share` says "send to Friends and guild, accept from Friends and guild"; the settings page has a Market sharing section with both dropdowns, and a change there shows in `/opp share`.
-- 2.3.4 [backlog] [P4] Log another character on the same account: `/opp market` shows the first character's observations.
+- 2.3.4 [backlog] [P4] Log another character on the same ruleset: `/opp market` shows the first character's observations.
 - 2.3.5 [backlog] [P4] Two players with this build in one guild (or friends): one sees an ask in Trade; within a minute the other's `/opp share` count of observations from other players goes up. No chat lines appear for either. *journal: none, check with /opp share*
 - 2.3.6 [backlog] [P4] `/opp share everyone everyone`: no "OpportunistMarket" channel appears in your chat windows; `/opp share off off` stops it.
 
@@ -78,6 +78,8 @@ tag: **[beta]** rows must pass before a CurseForge Beta, **[release]** rows befo
 - 2.5.20.2 [backlog] [P3] During the tour, Send, Counter, Edit, `/opp send` and the Send key binding whisper nobody: chat says "Not in the tour" with the text it would send. After End tour, `/opp market`, `/opp` settings and `/opp log` show your own data and level, unchanged.
 - 2.5.21.1 [backlog] [P3] After the full game restart with this build: a "What's new in Opportunist" popup shows once (icon, version, highlights, Take the tour, Close); Take the tour starts step 1 of 8. After `/reload` it doesn't come back; `/opp whatsnew` shows it again.
 - 2.6.1 [beta] [P1] With LagLens installed: `/reload`, then `/laglens api` lists Opportunist with enabled, cards, share_queued and share_outbox. After a minute in a city with Trade, `/laglens snap test` then `/laglens`: the seconds before show Opportunist's `chat` counts, and no names or chat text anywhere.
+- 2.7.1 [beta] [P1] On a PvE character, `/reload`, then `/opp market`: the title says "(PvE)" and chat said once that the older data is set aside. `/opp test LF arcanite transmute 5g tip` adds to it. Then a PvP character's `/opp market` says "(PvP)" and doesn't show it.
+- 2.7.2 [release] [P2] `/opp claim market` on one ruleset brings the older data into that market only; a second `/opp claim market` says nothing is set aside.
 
 ### 2.4 Gate
 
