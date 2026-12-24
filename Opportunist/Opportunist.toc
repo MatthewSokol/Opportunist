@@ -16,6 +16,7 @@ Core\Catalog.lua
 Core\Parse.lua
 Core\Match.lua
 Core\Market.lua
+Core\Scope.lua
 Core\Rules.lua
 Core\Wire.lua
 Core\Profit.lua

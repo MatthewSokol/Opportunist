@@ -1,5 +1,6 @@
 -- Core/Wire: market observations as addon messages between players who have Opportunist. No WoW API calls.
 --   "1O" .. "key,m,r,copper,hash,time;key,m,r,..."   observations (m: t tip, p price; r: a ask, d ad)
+--   An entry "@PvP" first names the sender's ruleset. Builds before 1.1.0 send none, and skip it as a bad entry.
 --   "1Q" .. since                                    "send me what you've seen since this time"
 -- Every field is checked on the way in: a bad entry is dropped, never stored.
 local _, ns = ...
@@ -17,15 +18,17 @@ local function Entry(o)
     math.floor(o.c), math.floor(o.h or 0), math.floor(o.t))
 end
 
--- Observations { key, mode, role, c, h, t } -> a list of messages, each at most MAX_LEN characters.
-function Wire.Pack(list)
-  local out, cur = {}, "1O"
+-- Observations { key, mode, role, c, h, t } -> a list of messages, each at most MAX_LEN characters, each
+-- starting with the sender's ruleset when given.
+function Wire.Pack(list, scope)
+  local HEAD = "1O" .. (scope and ("@" .. scope .. ";") or "")
+  local out, cur = {}, HEAD
   for _, o in ipairs(list) do
     local e = Entry(o)
-    if #cur + #e + 1 > Wire.MAX_LEN and cur ~= "1O" then out[#out + 1] = cur; cur = "1O" end
-    cur = cur .. (cur == "1O" and "" or ";") .. e
+    if #cur + #e + 1 > Wire.MAX_LEN and cur ~= HEAD then out[#out + 1] = cur; cur = HEAD end
+    cur = cur .. (cur == HEAD and "" or ";") .. e
   end
-  if cur ~= "1O" then out[#out + 1] = cur end
+  if cur ~= HEAD then out[#out + 1] = cur end
   return out
 end
 
@@ -42,7 +45,7 @@ local function Valid(key, m, r, c, h, t, now)
   return { key = key, mode = m == "p" and "price" or "tip", role = r == "d" and "ad" or "ask", c = c, h = h, t = t }
 end
 
--- A message -> ("obs", { observations }) or ("req", since) or nil. At most `limit` observations are read.
+-- A message -> ("obs", { observations }, ruleset or nil) or ("req", since) or nil. At most `limit` observations are read.
 function Wire.Unpack(msg, now, limit)
   if type(msg) ~= "string" or #msg > 255 then return nil end
   local kind, body = msg:match("^1([OQ])(.*)$")
@@ -58,7 +61,7 @@ function Wire.Unpack(msg, now, limit)
     if o then out[#out + 1] = o end
     if #out >= (limit or 50) then break end
   end
-  return "obs", out
+  return "obs", out, body:match("^@(%w+)")
 end
 
 return Wire

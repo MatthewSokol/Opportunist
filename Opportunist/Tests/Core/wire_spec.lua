@@ -24,6 +24,18 @@ describe("Wire", function()
     for _, m in ipairs(msgs) do assert.truthy(#m <= Wire.MAX_LEN); total = total + #select(2, Wire.Unpack(m, NOW)) end
     assert.equals(30, total)
   end)
+  it("carries the sender's ruleset in every message, within the size limit", function()
+    local many = {}
+    for i = 1, 30 do many[i] = obs(i) end
+    local total = 0
+    for _, m in ipairs(Wire.Pack(many, "RPPvP")) do
+      local kind, list, scope = Wire.Unpack(m, NOW)
+      assert.equals("obs", kind); assert.equals("RPPvP", scope); assert.truthy(#m <= Wire.MAX_LEN)
+      total = total + #list
+    end
+    assert.equals(30, total)
+    assert.is_nil((select(3, Wire.Unpack(Wire.Pack({ obs(1) })[1], NOW))))
+  end)
   it("reads a request", function()
     local kind, since = Wire.Unpack(Wire.Request(NOW - 50), NOW)
     assert.equals("req", kind); assert.equals(NOW - 50, since)
