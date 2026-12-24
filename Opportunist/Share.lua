@@ -1,11 +1,11 @@
 -- Sharing market observations with other players who have Opportunist, through addon messages (never
 -- visible chat). You pick who you send to and who you accept from: nobody, friends, guild, friends and
 -- guild, or everyone (a shared channel). Only tips and prices travel, with a hash in place of the asker's
--- name. What arrives is checked (Core/Wire), rate limited per sender, and kept apart from your own.
+-- name, marked with your ruleset: a PvP market never mixes into a PvE one. What arrives is checked (Core/Wire), rate limited per sender, and kept apart from your own.
 local _, ns = ...
 local Wire, Market = ns.Wire, ns.Market
 
-ns.DEFAULTS.share = { send = "friendsguild", accept = "friendsguild", lastSync = 0 }
+ns.DEFAULTS.share = { send = "friendsguild", accept = "friendsguild", lastSyncBy = {} } -- lastSyncBy[ruleset] = time
 ns.SHARE_CHOICES = {
   { "off", "Nobody", "Keep your market data to yourself." },
   { "friends", "Friends", "Friends on your friends list who have Opportunist." },
@@ -15,6 +15,7 @@ ns.SHARE_CHOICES = {
 }
 local CHANNEL = "OpportunistMarket"
 local INTERVAL, PER_SENDER_HOUR = 1.2, 300
+local LIVE = 180 -- seconds: an observation this fresh was just seen by its sender, on the ruleset you share
 
 local queue, outbox = {}, {}  -- observations waiting to be packed; messages waiting to be sent
 local received = {}           -- [sender] = { since = time, n = count } for the per-sender limit
@@ -89,11 +90,17 @@ local function Broadcast(msgs, to)
   end
 end
 
+-- What to mark a message with: your ruleset, or nothing when the game doesn't say.
+local function Mark()
+  local scope = ns.MarketScope()
+  return scope ~= "unknown" and scope or nil
+end
+
 local function Flush()
   if #queue == 0 then return end
   local list = queue
   queue = {}
-  Broadcast(Wire.Pack(list))
+  Broadcast(Wire.Pack(list, Mark()))
 end
 
 -- Called for each observation you make yourself (MarketView.lua). Sent in batches every 30 seconds.
@@ -108,7 +115,7 @@ function ns.ShareQueued() return #queue, #outbox end
 -- Your own observations since `since`, newest first, at most `max`.
 local function OwnSince(since, max)
   local out = {}
-  for key, entry in pairs(ns.DB().market) do
+  for key, entry in pairs(ns.MarketStore()) do
     for _, mode in ipairs({ "tip", "price" }) do
       for _, o in ipairs(entry[mode] or {}) do
         if o.t > since and not o.s then out[#out + 1] = { key = key, mode = mode, role = o.r, c = o.c, h = o.h, t = o.t } end
@@ -140,25 +147,27 @@ function ns.OnAddonMessage(prefix, msg, kind, sender)
   if not audience then return end
   ns.LagCount("share_in")
   local now = time()
-  local what, data = Wire.Unpack(msg, now, 50)
+  local what, data, scope = Wire.Unpack(msg, now, 50)
   if what == "req" then
     -- Answer only an audience you send to. On the shared channel, only some answer, with less, so a
     -- newcomer isn't flooded.
     if Includes(ns.DB().share.send, audience) and (audience ~= "everyone" or math.random() < 0.3) then
       local own = OwnSince(math.max(data, now - 30 * 86400), audience == "everyone" and 20 or 60)
-      if #own > 0 then C_Timer.After(2 + math.random() * 6, function() Broadcast(Wire.Pack(own), sender) end) end
+      if #own > 0 then C_Timer.After(2 + math.random() * 6, function() Broadcast(Wire.Pack(own, Mark()), sender) end) end
     end
   elseif what == "obs" then
+    if scope and scope ~= ns.MarketScope() then return end
     local r = received[sender]
     if not r or now - r.since > 3600 then r = { since = now, n = 0 }; received[sender] = r end
     local added = 0
     for _, o in ipairs(data) do
       if r.n >= PER_SENDER_HOUR then break end
       r.n = r.n + 1
-      if Market.Observe(ns.DB().market, o.key, o.mode, o.role, o.c, o.h, now, true, o.t) then added = added + 1 end
+      -- A build before 1.1.0 names no ruleset, and its older data mixes them: take only what it just saw.
+      if (scope or now - o.t <= LIVE) and Market.Observe(ns.MarketStore(), o.key, o.mode, o.role, o.c, o.h, now, true, o.t) then added = added + 1 end
     end
     if added > 0 then ns.Log("verbose", "market: %d shared observations from %s", added, sender) end
-    ns.DB().share.lastSync = now
+    ns.DB().share.lastSyncBy[ns.MarketScope()] = now
   end
 end
 
@@ -170,7 +179,7 @@ local function StartSharing()
   if s.send == "everyone" or s.accept == "everyone" then JoinChannel() end
   if s.accept == "off" then return end
   C_Timer.After(20, function()
-    local req = Wire.Request(math.max(s.lastSync or 0, time() - 30 * 86400))
+    local req = Wire.Request(math.max(s.lastSyncBy[ns.MarketScope()] or 0, time() - 30 * 86400))
     if Includes(s.accept, "guild") and IsInGuild() then Post(req, "GUILD") end
     if Includes(s.accept, "friends") then for _, name in pairs(Friends()) do Post(req, "WHISPER", name) end end
     if s.accept == "everyone" then C_Timer.After(5, function() local id = ChannelId(); if id then Post(req, "CHANNEL", id) end end) end
@@ -192,10 +201,10 @@ ns.AddCommand("share", function(arg)
     ns.Print("Choices: off, friends, guild, friendsguild or everyone. /opp share <send to> [accept from]"); return
   end
   local shared = 0
-  for _, entry in pairs(ns.DB().market) do
+  for _, entry in pairs(ns.MarketStore()) do
     for _, mode in ipairs({ "tip", "price" }) do for _, o in ipairs(entry[mode] or {}) do if o.s then shared = shared + 1 end end end
   end
-  ns.Print("Market sharing: send to %s, accept from %s. %d observations came from other players.", valid[s.send], valid[s.accept], shared)
+  ns.Print("Market sharing: send to %s, accept from %s. %d observations in the %s market came from other players.", valid[s.send], valid[s.accept], shared, ns.MarketScope())
 end, "/opp share [send to] [accept from] - share market data: off, friends, guild, friendsguild or everyone")
 
 local f = CreateFrame("Frame")

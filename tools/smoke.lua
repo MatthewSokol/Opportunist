@@ -1,5 +1,5 @@
 -- Drives the addon in tools/run.js's stubbed WoW (tools/wowstub.lua). One run per scenario below.
--- scenarios: basic market conditions react deals settings share cdprofit demo whatsnew laglens
+-- scenarios: basic market conditions react deals settings share cdprofit demo whatsnew laglens rulesets
 FIRE("ADDON_LOADED", "Opportunist")
 FIRE("PLAYER_LOGIN")
 FIRE("PLAYER_ENTERING_WORLD")
@@ -99,7 +99,7 @@ if SCENARIO == "market" then
   SLASH("market zzz")
   EXPECT("a search with no match empties the list", #select(2, NS.MarketWindowState()) == 0)
   SLASH("forget market")
-  EXPECT("/opp forget market clears", next(OpportunistDB.market) == nil)
+  EXPECT("/opp forget market clears", OpportunistDB.markets.PvE == nil)
 end
 
 if SCENARIO == "conditions" then
@@ -316,7 +316,7 @@ if SCENARIO == "share" then
   local now = time()
   local function count(shared)
     local n = 0
-    for _, o in ipairs(db.market["cd:arcanite"].tip) do if (o.s and true or false) == shared then n = n + 1 end end
+    for _, o in ipairs(db.markets.PvE["cd:arcanite"].tip) do if (o.s and true or false) == shared then n = n + 1 end end
     return n
   end
   local batch = W.Pack({ { key = "cd:arcanite", mode = "tip", role = "ask", c = 50000, h = 11, t = now - 60 },
@@ -353,7 +353,7 @@ if SCENARIO == "share" then
   EXPECT("everyone accepts the channel", count(true) == 3, count(true))
   SLASH("share bogus"); SLASH("share")
   local said = false
-  for _, l in ipairs(LOG) do if l:find("3 observations came from other players", 1, true) then said = true end end
+  for _, l in ipairs(LOG) do if l:find("3 observations in the PvE market came from other players", 1, true) then said = true end end
   EXPECT("/opp share reports", said)
   SLASH("share off")
   STUB.addon = {}
@@ -379,8 +379,8 @@ if SCENARIO == "cdprofit" then
   -- Auctionator prices: bar 60g, crystal 30g, thorium 2g; a trade tip of 10g
   local prices = { [12360] = 60 * G, [12363] = 30 * G, [12359] = 2 * G }
   Auctionator = { API = { v1 = { GetAuctionPriceByItemID = function(_, id) return prices[id] end } } }
-  for i = 1, 3 do OpportunistDB.market["cd:arcanite"] = OpportunistDB.market["cd:arcanite"] or {}
-    NS.Market.Observe(OpportunistDB.market, "cd:arcanite", "tip", "ask", 10 * G, i, time()) end
+  for i = 1, 3 do
+    NS.Market.Observe(NS.MarketStore(), "cd:arcanite", "tip", "ask", 10 * G, i, time()) end
   local function told() local n = 0; for _, l in ipairs(LOG) do if l:find("^chat:") and l:find("Transmute: Arcanite is ready", 1, true) then n = n + 1 end end; return n end
   STUB.money = 5 * G
   NS.CheckCooldownProfit()
@@ -524,4 +524,46 @@ if SCENARIO == "laglens" then
   EXPECT("no chat counted while off", (LAGLENS.counts["Opportunist/chat"] or 0) == 1, LAGLENS.counts["Opportunist/chat"])
   SLASH("on")
   for k in pairs(LAGLENS.counts) do EXPECT("count key is a constant word: " .. k, not k:find("Somebody") and not k:find("arcanite")) end
+end
+
+if SCENARIO == "rulesets" then
+  local W, now = NS.Wire, time()
+  local PVP, KEY = { [1] = true }, "cd:arcanite"
+  local function observe(msg, who) local p = NS.Parse.Message(msg); return NS.Observe(p, NS.Match.Find(p, {}), who) end
+  local function n() local s = NS.MarketStats(KEY); return s and s.n or 0 end
+  EXPECT("no rule active is PvE", NS.MarketScope() == "PvE", NS.MarketScope())
+  observe("LF arcanite transmute 3g tip", "A"); observe("LF arcanite transmute 4g tip", "B")
+  STUB.rules = PVP
+  EXPECT("the PvP rule is PvP", NS.MarketScope() == "PvP", NS.MarketScope())
+  EXPECT("PvE prices don't show on PvP", n() == 0, n())
+  observe("LF arcanite transmute 9g tip", "C")
+  SLASH("market")
+  local _, _, ui = NS.MarketWindowState()
+  EXPECT("the window names its ruleset", ui.title:GetText():find("(PvP)", 1, true), ui.title:GetText())
+  STUB.rules = { [1] = true, [2] = true }; EXPECT("RP-PvP is its own", NS.MarketScope() == "RPPvP" and n() == 0)
+  STUB.rules = { [3] = true }; EXPECT("so is Hardcore", NS.MarketScope() == "HC")
+  STUB.rules = nil; EXPECT("back on PvE: its own two", n() == 2, n())
+  -- sharing: another ruleset's data is refused, an older build's only when it was just seen
+  STUB.guild = true
+  local function guild(c, h, age, scope)
+    FIRE("CHAT_MSG_ADDON", "OppMkt", W.Pack({ { key = KEY, mode = "tip", role = "ask", c = c, h = h, t = now - age } }, scope)[1], "GUILD", "Guildie")
+  end
+  guild(50000, 11, 900, "PvP"); EXPECT("PvP data refused on PvE", n() == 2, n())
+  guild(50000, 12, 900, "PvE"); EXPECT("PvE data taken", n() == 3, n())
+  guild(50000, 13, 900); EXPECT("an older build's history refused", n() == 3, n())
+  guild(50000, 14, 30); EXPECT("what it just saw taken", n() == 4, n())
+  -- the market from before: set aside, claimed on request
+  local old = {}
+  NS.Market.Observe(old, KEY, "tip", "ask", 20000, 21, now, nil, now - 50)
+  NS.Market.Observe(old, KEY, "tip", "ask", 20000, 22, now, nil, now - 40)
+  db.market = old
+  FIRE("PLAYER_LOGIN")
+  EXPECT("older data set aside, not used", db.market == nil and db.marketMixed ~= nil and n() == 4, n())
+  local said = false
+  for _, l in ipairs(LOG) do if l:find("The 2 tips and prices seen before", 1, true) then said = true end end
+  EXPECT("and says so", said)
+  SLASH("claim market")
+  EXPECT("claimed into this ruleset", db.marketMixed == nil and n() == 6, n())
+  SLASH("forget market")
+  STUB.rules = PVP; EXPECT("forgetting PvE leaves PvP", n() == 1, n())
 end

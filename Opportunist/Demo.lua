@@ -40,7 +40,7 @@ end
 local function NewState()
   local real, now = ns.DB(), time()
   local db = Copy(ns.DEFAULTS) -- default settings, so every step behaves the same for everyone
-  db.log, db.cardPos, db.market = real.log, Copy(real.cardPos), FakeMarket(now)
+  db.log, db.cardPos, db.markets = real.log, Copy(real.cardPos), { [ns.MarketScope()] = FakeMarket(now) }
   db.minTip.cd = 20000
   local cdb = Copy(ns.CHAR_DEFAULTS)
   cdb.recipes = {
