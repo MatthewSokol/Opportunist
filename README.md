@@ -27,7 +27,7 @@ For WoW Forever.
   you're not AFK, you've used the mouse or keyboard in the last 2 minutes, at most once per customer an hour and 3 times
   per 10 minutes. Otherwise the card says why it didn't.
 - **Market window:** `/opp market` shows each service's price with the buyer's mats or the seller's, what buyers
-  bid (WTB) and sellers ask (WTS), and a graph over 24 hours, 7 days, 30 days or a year. All your characters share one market, and you can pool prices with friends, your guild or every
+  bid (WTB) and sellers ask (WTS), and a graph over 24 hours, 7 days, 30 days or a year. All your characters on the same ruleset (PvE, PvP...) share one market, and you can pool prices with friends, your guild or every
   Opportunist player (your choice; never the asker's name, never visible in chat).
 - **Minimum tips:** for cooldowns, crafts, water, portals and lockpicking, plus per-item overrides:
   `/opp tip arcanite 3g`, or `/opp tip arcanite suggest` for the market's suggestion.
@@ -71,6 +71,7 @@ saved).
 | `/opp send`, `/opp counter`, `/opp dismiss` | Answer the newest card |
 | `/opp market [word]` | The market window: prices with buyer's or seller's mats, WTB and WTS, a graph |
 | `/opp market trend` | The market window, biggest moves first |
+| `/opp claim market` | Add the market data from before 1.1.0 (all rulesets mixed) to this ruleset's market |
 | `/opp share [send to] [accept from]` | Market sharing: off, friends, guild, friendsguild or everyone |
 | `/opp tip [thing] [amount, suggest or clear]` | Minimum tips |
 | `/opp recipes` | What this character can do |

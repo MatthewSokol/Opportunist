@@ -106,6 +106,8 @@ UnitName = function(u)
   local i = u and u:match("^party(%d)$")
   if i then return STUB.group[tonumber(i)] end
 end
+GetRealmName = function() return STUB.realm or "" end -- blank on Forever
+C_GameRules = { IsGameRuleActive = function(rule) return STUB.rules and STUB.rules[rule] or false end }
 UnitClass = function() return STUB.class, STUB.class end
 UnitLevel = function() return STUB.level end
 UnitFactionGroup = function() return STUB.faction, STUB.faction end
@@ -165,7 +167,7 @@ C_TradeSkillUI = {
   GetRecipeCooldown = function(id) return STUB.recipeCD and STUB.recipeCD[id] or nil end,
   IsTradeSkillLinked = function() return false end,
 }
-Enum = { CraftingReagentType = { Basic = 1 } }
+Enum = { GameRule = { PvPRuleset = 1, RPRuleset = 2, HardcoreRuleset = 3 }, CraftingReagentType = { Basic = 1 } }
 -- addon messages: STUB.addon collects what was sent; the guild and friends lists are STUB.guild / STUB.friends
 STUB.addon, STUB.friends, STUB.guild, STUB.channels = {}, {}, false, {}
 C_ChatInfo = { RegisterAddonMessagePrefix = function() return true end,

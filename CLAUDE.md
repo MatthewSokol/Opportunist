@@ -24,6 +24,8 @@ Pipeline: `.devroutine/pipeline.json`, run with the dev-routine skill. Follow th
 - **Botting line:** automatic whispers only through `Send.lua`'s guards (master switch off by default, not AFK, input
   within the presence window, solo, nearby, rate limits, once per customer). Never cast, trade or target for the user:
   casts go through a button the user presses, one press per action.
+- **One market per ruleset:** read and write through `ns.MarketStore()` (`db.markets[ruleset]`), never a saved table directly.
+  The ruleset comes from `C_GameRules`: Forever returns blank realm names.
 - Register events through `ns.RegisterEvents`; check chat strings with `ns.IsSecret` before using them.
 - Never store or log other players' names beyond what a feature needs (recent customers, muted players), and never in
   the journal.
