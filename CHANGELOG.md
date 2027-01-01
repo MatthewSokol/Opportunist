@@ -6,6 +6,7 @@ All notable changes to Opportunist. The format follows [Keep a Changelog](https:
 
 ### Added
 
+- **A market per ruleset:** PvE, PvP and each other ruleset keep their own tips and prices, since their players and prices differ. The market window's title says which one you're looking at. Shared data is marked with its ruleset, and another ruleset's is refused. Data saved before this version mixed all your characters, so it's set aside: `/opp claim market` adds it to the ruleset you're on, and `/opp forget market` now clears only that ruleset.
 - **LagLens reports:** with LagLens installed, Opportunist tells it how much chat it read, how many asks matched, market observations, recipe scans and shared market messages, and its state (cards on screen, sharing queue), so a hitch can be traced. No names or chat text go to LagLens. Without LagLens nothing changes.
 
 ### Fixed

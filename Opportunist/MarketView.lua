@@ -1,22 +1,41 @@
 -- The market database's WoW side: record what chat offers (ns.Observe, called for every parsed message)
--- and the commands around it (/opp market opens MarketWindow.lua). The data is account-wide, for every profession and service, not only yours.
+-- and the commands around it (/opp market opens MarketWindow.lua). Every character on the same ruleset (PvE,
+-- PvP...) shares one market, for every profession and service, not only yours: db.markets[ruleset].
 local _, ns = ...
-local Market, Catalog = ns.Market, ns.Catalog
+local Market, Catalog, Scope = ns.Market, ns.Catalog, ns.Scope
 
-ns.DEFAULTS.market = {}
+ns.DEFAULTS.markets = {}
 ns.DEFAULTS.marketBand = 0.1 -- an offer within 10% of the median counts as "at market"
 
 local function Now() return time() end
 
+-- The ruleset the game reports, or nil when this client can't say. Forever returns blank realm names, so
+-- this is the main source there. Read each time, never saved: the rules may not be ready at the first login.
+local function GameRuleset()
+  local rules = rawget(_G, "C_GameRules")
+  local enum = rawget(_G, "Enum") and Enum.GameRule
+  if not (rules and rules.IsGameRuleActive and enum and enum.PvPRuleset) then return nil end
+  local function on(rule) return rule and rules.IsGameRuleActive(rule) end
+  local pvp, rp = on(enum.PvPRuleset), on(enum.RPRuleset)
+  if on(enum.HardcoreRuleset) then return "HC" end
+  return pvp and rp and "RPPvP" or pvp and "PvP" or rp and "RP" or "PvE"
+end
+function ns.MarketScope()
+  local realm = rawget(_G, "GetRealmName")
+  return Scope.Key(realm and realm() or "", GameRuleset())
+end
+-- The market of the ruleset you're playing on.
+function ns.MarketStore() return Scope.Store(ns.DB().markets, ns.MarketScope()) end
+
 -- Record a tip or price from one message. Only a message naming exactly one thing counts: with two,
--- nobody can tell which the amount is for. The market is account-wide: every character adds to it.
+-- nobody can tell which the amount is for. Every character on this ruleset adds to the same market.
 function ns.Observe(p, matches, sender)
   if not (p and p.role and p.amount and p.amount > 0) or #matches ~= 1 then return false end
   -- Only services: "LF someone to craft X" counts, "WTS [X] 50g" or a bare "LF X 5g" doesn't.
   if ns.Match.Service(p, matches[1]) ~= "service" then return false end
   local key, hash, now = matches[1].key, Market.Hash(sender or ""), Now()
   local mode = p.mode == "price" and "price" or "tip"
-  local ok = Market.Observe(ns.DB().market, key, mode, p.role, p.amount, hash, now)
+  local ok = Market.Observe(ns.MarketStore(), key, mode, p.role, p.amount, hash, now)
   if ok then
     ns.LagCount("observe")
     ns.Log("verbose", "market: %s %s %s (%s)", key, mode, ns.Money(p.amount), p.role)
@@ -29,14 +48,37 @@ end
 ns.DEFAULTS.marketServicesOnly = false
 ns.OnLogin(function()
   local db = ns.DB()
-  if db.marketServicesOnly then return end
+  if db.marketServicesOnly or not db.market then db.marketServicesOnly = true; return end
   local dropped = 0
   for key in pairs(db.market) do if key:find("^item:") then db.market[key] = nil; dropped = dropped + 1 end end
   db.marketServicesOnly = true
   if dropped > 0 then ns.Log("basic", "market: dropped %d items that were trades, not services", dropped) end
 end)
 
-function ns.MarketStats(key, mode, window) return Market.Stats(ns.DB().market, key, mode or "tip", Now(), window) end
+-- Builds before 1.1.0 kept one market for every character, whatever its ruleset, and nothing in an
+-- observation says which it came from. That data is set aside, unused, until the player claims it.
+ns.OnLogin(function()
+  local db = ns.DB()
+  if not db.market then return end
+  local n = Scope.Count(db.market)
+  if n > 0 then
+    db.marketMixed = db.marketMixed or {}
+    Scope.Merge(db.marketMixed, db.market)
+    ns.Print("Each ruleset (PvE, PvP...) now has its own market. The %d tips and prices seen before can't be told apart, so they're set aside. If all your characters play one ruleset, /opp claim market brings them back.", n)
+  end
+  db.market = nil
+end)
+
+ns.AddCommand("claim", function(arg)
+  local db = ns.DB()
+  if arg ~= "market" then ns.Print("/opp claim market adds the tips and prices saved before markets were kept per ruleset to this one (%s).", ns.MarketScope()); return end
+  if not db.marketMixed then ns.Print("Nothing is set aside: the older market data was claimed or cleared."); return end
+  local n = Scope.Merge(ns.MarketStore(), db.marketMixed)
+  db.marketMixed = nil
+  ns.Print("%d older tips and prices added to the %s market.", n, ns.MarketScope())
+end, "/opp claim market - add the market data from before 1.1.0 (all rulesets mixed) to this ruleset's market")
+
+function ns.MarketStats(key, mode, window) return Market.Stats(ns.MarketStore(), key, mode or "tip", Now(), window) end
 
 -- "4g (12 seen, 3g-5g)" or "no market yet (2 seen)".
 function ns.MarketText(stats)
@@ -54,10 +96,10 @@ ns.AddCommand("market", function(arg)
 end, "/opp market [word], /opp market trend - the market window: prices, buyers and sellers, trends")
 
 ns.AddCommand("forget", function(arg)
-  if arg ~= "market" then ns.Print("/opp forget market clears every observed tip and price."); return end
-  ns.DB().market = {}
-  ns.Print("Market data cleared.")
-end, "/opp forget market - clear the market data")
+  if arg ~= "market" then ns.Print("/opp forget market clears every tip and price seen on this ruleset (%s).", ns.MarketScope()); return end
+  ns.DB().markets[ns.MarketScope()] = nil
+  ns.Print("%s market data cleared.", ns.MarketScope())
+end, "/opp forget market - clear this ruleset's market data")
 
 -- Minimum tips: per category, and per item overrides. "suggest" takes the market's suggestion.
 local CATEGORIES = { cd = "Cooldowns", craft = "Crafts", generic = "Plain profession asks", water = "Water", ports = "Portals", lockpick = "Lockpicking" }
