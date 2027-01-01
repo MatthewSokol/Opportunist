@@ -10,6 +10,7 @@ All notable changes to Opportunist. The format follows [Keep a Changelog](https:
 
 ### Fixed
 
+- **The tour shows only made-up data:** hovering the market window's icon during `/opp demo` shows a plain tooltip (other addons no longer add your own counts or prices to it), and the water step no longer reads your bags. `/opp demo whatsnew` shows the What's new popup.
 - **Water you can't make:** a water ask that says no level, from someone whose level the game doesn't show, is now read as the top water (level 55), so a low-level mage no longer gets cards for it. A level written last ("water and food please, (55)") counts too.
 
 ## [1.0.0] - 2026-12-21

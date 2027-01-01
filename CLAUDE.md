@@ -45,6 +45,10 @@ and the AH reminder pause. `/opp demo shots [step]` (dev-only `DemoShots.lua`) h
 | `deals` | A water ask, then the "said yes" notice | Notice |
 | `cooldowns` | The AH notices and `/opp cd`, on made-up AH prices | - |
 | `settings` | The settings page (defaults), and how to start for real | Settings |
+| `whatsnew` (not a tour step) | The What's new popup | What's new |
+
+Demo tooltips are built with `ns.DemoTooltip` (SetText, AddLine), never SetItemByID, SetSpellByID, SetHyperlink or
+SetBagItem; the `demo` smoke scenario fails if one is called. The tour never reads bags (`ns.WaterStacks` is 0).
 
 Welcome and What's new: `Core/WhatsNew.lua` holds the highlights (add a version's lines at its candidate, from CHANGELOG;
 checked by `whatsnew_spec.lua`), `WhatsNewPopup.lua` shows them. `OpportunistDB.lastSeenVersion` is written on close.
